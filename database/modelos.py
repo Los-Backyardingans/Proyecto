@@ -121,3 +121,35 @@ def _base(personeria, nombre, personeria_vence, distrito, ubicacion, telefonos, 
             'cuenta': cuenta,
             'activo': True}
 
+# ------------------------------------------------------------------------------------------
+# Modelos de beneficiarios
+# ------------------------------------------------------------------------------------------
+def modelo_junta(personeria, nombre, personeria_vence, distrito, ubicacion,
+                 telefonos, cuenta, director, correos=(), matriculas=None):
+    docu = _base(personeria, nombre, personeria_vence, distrito, ubicacion, telefonos, correos, cuenta)
+    docu['director'] = director
+    docu['matriculas'] = list(matriculas or [])
+    return docu
+
+
+def modelo_institucion(personeria, nombre, personeria_vence, distrito, ubicacion,
+                       telefonos, correos, cuenta, funciones, presidente, tesorero, codigo=None):
+    docu = _base(personeria, nombre, personeria_vence, distrito, ubicacion, telefonos, correos, cuenta)
+    docu['funciones'] = funciones
+    docu['codigo'] = codigo
+    docu['directiva'] = {'presidente': presidente, 'tesorero': tesorero}
+    return docu
+
+
+def modelo_hogar(personeria, nombre, personeria_vence, distrito, ubicacion,
+                 telefonos, correos, cuenta, atencion, poblacion, puntos, horario,
+                 presidente, tesorero, disponibilidad='', atendidos=None):
+    docu = _base(personeria, nombre, personeria_vence, distrito, ubicacion, telefonos, correos, cuenta)
+    docu['atencion'] = atencion
+    docu['poblacion'] = poblacion
+    docu['puntos'] = puntos
+    docu['horario'] = horario
+    docu['disponibilidad'] = disponibilidad
+    docu['atendidos'] = list(atendidos or [])
+    docu['directiva'] = {'presidente': presidente, 'tesorero': tesorero}
+    return docu
