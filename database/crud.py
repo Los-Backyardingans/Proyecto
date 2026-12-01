@@ -129,3 +129,43 @@ def total_cantidad_anual(tipo, anio):
     except Exception as e:
         _error(e)
         return 0
+
+
+# ------------------------------------------------------------------------------------------
+# PARÁMETROS DEL SISTEMA: _id = clave
+# ------------------------------------------------------------------------------------------
+def lee_parametro(clave, defecto=None):
+    try:
+        docu = db.parametros.find_one({'_id': clave})
+        return docu['valor'] if docu else defecto
+    except Exception as e:
+        _error(e)
+        return defecto
+
+
+def guarda_parametro(clave, valor, descripcion=None):
+    try:
+        cambios = {'valor': valor}
+        if descripcion:
+            cambios['descripcion'] = descripcion
+        db.parametros.update_one({'_id': clave}, {'$set': cambios}, upsert=True)
+        return True
+    except Exception as e:
+        _error(e)
+        return False
+
+
+def lista_parametros():
+    try:
+        return list(db.parametros.find().sort('_id', 1))
+    except Exception as e:
+        _error(e)
+        return []
+
+
+def elimina_parametro(clave):
+    try:
+        return db.parametros.delete_one({'_id': clave}).deleted_count > 0
+    except Exception as e:
+        _error(e)
+        return False
