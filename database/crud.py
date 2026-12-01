@@ -301,3 +301,51 @@ def elimina_liquidacion(anio, tipo, beneficiario):
         _error(e)
         return False
 
+
+# ------------------------------------------------------------------------------------------
+# DISTRIBUCIÓN DE FONDOS: resultado del proceso. _id igual que planes y liquidaciones
+# ------------------------------------------------------------------------------------------
+def guarda_distribucion(anio, resultados):
+    """Reemplaza la distribución de un año.
+       resultados = lista de diccionarios con:
+         tipo, beneficiario, monto_solicitado, monto_otorgado,
+         estado ('aprobado' o 'rechazado'), motivo (por qué se rechazó)"""
+    try:
+        docus = []
+        for r in resultados:
+            docus.append({'_id': id_registro(anio, r['tipo'], r['beneficiario']),
+                          'anio': int(anio),
+                          'tipo': r['tipo'],
+                          'beneficiario': r['beneficiario'],
+                          'monto_solicitado': float(r.get('monto_solicitado', 0)),
+                          'monto_otorgado': float(r.get('monto_otorgado', 0)),
+                          'estado': r['estado'],
+                          'motivo': r.get('motivo', '')})
+        db.distribucion.delete_many({'anio': int(anio)})
+        if docus:
+            db.distribucion.insert_many(docus)
+        return True
+    except Exception as e:
+        _error(e)
+        return False
+
+
+def lista_distribucion(anio, tipo=None, estado=None):
+    try:
+        filtro = {'anio': int(anio)}
+        if tipo:
+            filtro['tipo'] = tipo
+        if estado:
+            filtro['estado'] = estado
+        return list(db.distribucion.find(filtro))
+    except Exception as e:
+        _error(e)
+        return []
+
+
+def elimina_distribucion(anio):
+    try:
+        return db.distribucion.delete_many({'anio': int(anio)}).deleted_count
+    except Exception as e:
+        _error(e)
+        return 0
