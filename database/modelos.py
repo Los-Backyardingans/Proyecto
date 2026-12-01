@@ -42,3 +42,53 @@ def fecha_a_str(valor):
 def id_registro(anio, tipo, beneficiario):
     return '{0}-{1}-{2}'.format(anio, tipo, beneficiario)
 
+# ------------------------------------------------------------------------------------------
+# Modelos de beneficio, planes, liquidaciones y distribución
+# ------------------------------------------------------------------------------------------
+def modelo_beneficio(anio, monto, observaciones=''):
+    #Dinero que INCOP entrega por año (Ley Caldera)
+    return {'_id': int(anio), 'monto': float(monto), 'observaciones': observaciones}
+
+
+def _valida_tipo(tipo):
+    if tipo not in TIPOS:
+        raise ValueError('Tipo de beneficiario inválido: {0}'.format(tipo))
+
+
+def modelo_plan(anio, tipo, beneficiario, fecha_entrega, monto_solicitado, detalle=None):
+    _valida_tipo(tipo)
+    return {'_id': id_registro(anio, tipo, beneficiario),
+            'anio': int(anio),
+            'tipo': tipo,
+            'beneficiario': beneficiario,
+            'fecha_entrega': a_fecha(fecha_entrega),
+            'monto_solicitado': float(monto_solicitado),
+            'detalle': list(detalle or [])}
+
+
+def modelo_liquidacion(anio, tipo, beneficiario, fecha_entrega, monto_aplicado, detalle=None):
+    _valida_tipo(tipo)
+    return {'_id': id_registro(anio, tipo, beneficiario),
+            'anio': int(anio),
+            'tipo': tipo,
+            'beneficiario': beneficiario,
+            'fecha_entrega': a_fecha(fecha_entrega),
+            'monto_aplicado': float(monto_aplicado),
+            'detalle': list(detalle or [])}
+
+
+def modelo_distribucion(anio, tipo, beneficiario, monto_solicitado=0, monto_otorgado=0,
+                        estado='aprobado', motivo=''):
+    """Resultado del reparto. Si estado = 'rechazado', 'motivo' dice por qué"""
+    _valida_tipo(tipo)
+    if estado not in ESTADOS:
+        raise ValueError('Estado inválido: {0}'.format(estado))
+    return {'_id': id_registro(anio, tipo, beneficiario),
+            'anio': int(anio),
+            'tipo': tipo,
+            'beneficiario': beneficiario,
+            'monto_solicitado': float(monto_solicitado),
+            'monto_otorgado': float(monto_otorgado),
+            'estado': estado,
+            'motivo': motivo}
+
