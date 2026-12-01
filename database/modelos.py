@@ -92,3 +92,32 @@ def modelo_distribucion(anio, tipo, beneficiario, monto_solicitado=0, monto_otor
             'estado': estado,
             'motivo': motivo}
 
+# ------------------------------------------------------------------------------------------
+# Piezas reutilizables
+# ------------------------------------------------------------------------------------------
+def modelo_persona(nombre, telefono='', correo=''):
+    #Director, presidente o tesorero
+    return {'nombre': nombre, 'telefono': telefono, 'correo': correo}
+
+
+def modelo_cuenta(banco, numero):
+    #Cuenta donde se deposita el dinero
+    return {'banco': banco, 'numero': numero}
+
+
+def modelo_cantidad_anual(anio, cantidad):
+    #Matrícula de una junta o personas atendidas de un hogar, en un año"""
+    return {'anio': int(anio), 'cantidad': int(cantidad)}
+
+
+def _base(personeria, nombre, personeria_vence, distrito, ubicacion, telefonos, correos, cuenta):
+    return {'_id': personeria,
+            'nombre': nombre,
+            'personeria_vence': personeria_vence,
+            'distrito': distrito,
+            'ubicacion': ubicacion,
+            'telefonos': list(telefonos),
+            'correos': list(correos),
+            'cuenta': cuenta,
+            'activo': True}
+
