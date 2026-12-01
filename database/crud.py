@@ -42,3 +42,59 @@ def id_registro(anio, tipo, beneficiario):
 
 def _error(e):
     print("Error: {0} {1}".format(type(e), e))
+
+
+# ------------------------------------------------------------------------------------------
+# BENEFICIARIOS: tipo = 'junta' | 'institucion' | 'hogar'
+# ------------------------------------------------------------------------------------------
+
+def inserta_beneficiario(tipo, datos):
+    try:
+        doc = dict(datos)
+        doc['personeria_vence'] = a_fecha(doc['personeria_vence'])
+        doc.setdefault('activo', True)
+        if tipo == 'hogar' and not 1 <= int(doc['puntos']) <= 5:
+            raise ValueError('Los puntos deben estar entre 1 y 5')
+        db[COLECCION[tipo]].insert_one(doc)
+        return True
+    except Exception as e:
+        _error(e)
+        return False
+
+
+def lee_beneficiario(tipo, id_):
+    try:
+        return db[COLECCION[tipo]].find_one({'_id': id_})
+    except Exception as e:
+        _error(e)
+        return None
+
+
+def lista_beneficiarios(tipo, solo_activos=True):
+    try:
+        filtro = {'activo': True} if solo_activos else {}
+        return list(db[COLECCION[tipo]].find(filtro).sort('nombre', 1))
+    except Exception as e:
+        _error(e)
+        return []
+
+def actualiza_beneficiario(tipo, id_, cambios):
+    try:
+        cambios = dict(cambios)
+        if 'personeria_vence' in cambios:
+            cambios['personeria_vence'] = a_fecha(cambios['personeria_vence'])
+        if 'puntos' in cambios and not 1 <= int(cambios['puntos']) <= 5:
+            raise ValueError('Los puntos deben estar entre 1 y 5')
+        r = db[COLECCION[tipo]].update_one({'_id': id_}, {'$set': cambios})
+        return r.matched_count > 0
+    except Exception as e:
+        _error(e)
+        return False
+
+def elimina_beneficiario(tipo, id_):
+    try:
+        r = db[COLECCION[tipo]].delete_one({'_id': id_})
+        return r.deleted_count > 0
+    except Exception as e:
+        _error(e)
+        return False
