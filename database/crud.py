@@ -98,3 +98,34 @@ def elimina_beneficiario(tipo, id_):
     except Exception as e:
         _error(e)
         return False
+
+def pone_cantidad_anual(tipo, id_, anio, cantidad):
+    #Matrícula por año (junta) o personas atendidas por año (hogar)
+    try:
+        campo = 'matriculas' if tipo == 'junta' else 'atendidos'
+        db[COLECCION[tipo]].update_one({'_id': id_}, {'$pull': {campo: {'anio': int(anio)}}})
+        r = db[COLECCION[tipo]].update_one(
+            {'_id': id_}, {'$push': {campo: {'anio': int(anio), 'cantidad': int(cantidad)}}})
+        return r.matched_count > 0
+    except Exception as e:
+        _error(e)
+        return False
+
+
+def total_cantidad_anual(tipo, anio):
+    #Total de alumnos matriculados (junta) o personas atendidas (hogar) en un año.
+    #Sirve para calcular el promedio por estudiante / por persona.
+    try:
+        campo = 'matriculas' if tipo == 'junta' else 'atendidos'
+        docus = db[COLECCION[tipo]].aggregate([
+            {'$match': {'activo': True}},
+            {'$unwind': '$' + campo},
+            {'$match': {campo + '.anio': int(anio)}},
+            {'$group': {'_id': None, 'total': {'$sum': '$' + campo + '.cantidad'}}}
+        ])
+        for collect in docus:
+            return collect['total']
+        return 0
+    except Exception as e:
+        _error(e)
+        return 0
