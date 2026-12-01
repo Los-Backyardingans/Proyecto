@@ -33,3 +33,15 @@ def inicio():
     }), 200
 
 
+# ---------------------------------------------------------
+# ENDPOINT PARA VERIFICAR EL FUNCIONAMIENTO
+# ---------------------------------------------------------
+
+@app.route("/api/health", methods=["GET"])
+def verificar_estado():
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "La API está funcionando"
+    }), 200
+
+
