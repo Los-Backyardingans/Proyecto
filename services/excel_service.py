@@ -37,3 +37,60 @@ COL_SUBTOTAL = 10
 
 ROTULO_TOTAL = 'Total Inversión'
 
+#==========================================================
+#Funciones genericas para abrir el excel y leer las celdas
+#==========================================================
+
+#Abre el archivo de Excel y devuelve la primera hoja. Lanza un ValueError si no es posible leerlo.
+def abre_hoja(ruta):
+    if not os.path.isfile(ruta):
+        raise ValueError('El archivo no existe: {0}'.format(ruta))
+
+    if os.path.splitext(ruta)[1].lower() != '.xlsx':
+        raise ValueError('El archivo debe ser un Excel con extensión .xlsx')
+
+    try:
+        libro = xlrd.open_workbook(ruta)
+        return libro.sheet_by_index(0)
+    except Exception as excp:
+        raise ValueError('No se pudo abrir el archivo Excel: {0}'.format(excp))
+
+#Devuelve el valor de la celda como texto, sin espacios al principio ni al final.
+def texto(hoja, fil, col):
+    try:
+        valor = hoja.cell(fil, col).value
+    except IndexError:
+        return ''
+
+
+    if isinstance(valor, float) and valor == int(valor):
+        valor = int(valor)
+
+    return str(valor).strip()
+
+#Devuelve el valor de la celda como número de punto flotante,
+# o None si la celda está vacía o no es un número.
+def numero(hoja, fil, col):
+    try:
+        valor = hoja.cell(fil, col).value
+    except IndexError:
+        return None
+
+    if isinstance(valor, (int, float)) and not isinstance(valor, bool):
+        return float(valor)
+    return None
+
+#Funcion para agregar el calculo del año del presupuesto
+def anho_del_periodo(periodo):
+    try:
+        inicio, fin = periodo.split('-')
+        inicio = int(inicio.strip())
+        fin = int(fin.strip())
+    except ValueError:
+        raise ValueError('El periodo "{0}" no tiene el formato aaaa - aaaa'.format(periodo))
+
+    if fin != inicio + 1:
+        raise ValueError('El periodo "{0}" debe ser de años consecutivos'.format(periodo))
+
+    return fin
+
