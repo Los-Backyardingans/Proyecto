@@ -208,3 +208,50 @@ def elimina_beneficio(anio):
         _error(e)
         return False
 
+
+# ------------------------------------------------------------------------------------------
+# PLANES DE INVERSIÓN: anio = año del presupuesto (el año siguiente a la entrega)
+# ------------------------------------------------------------------------------------------
+def guarda_plan(anio, tipo, beneficiario, fecha_entrega, monto_solicitado, detalle=None):
+    """Inserta o reemplaza el plan de un beneficiario (para la carga desde Excel)"""
+    try:
+        docu = {'_id': id_registro(anio, tipo, beneficiario),
+                'anio': int(anio),
+                'tipo': tipo,
+                'beneficiario': beneficiario,
+                'fecha_entrega': a_fecha(fecha_entrega),
+                'monto_solicitado': float(monto_solicitado),
+                'detalle': detalle or []}
+        db.planes.replace_one({'_id': docu['_id']}, docu, upsert=True)
+        return True
+    except Exception as e:
+        _error(e)
+        return False
+
+
+def lee_plan(anio, tipo, beneficiario):
+    try:
+        return db.planes.find_one({'_id': id_registro(anio, tipo, beneficiario)})
+    except Exception as e:
+        _error(e)
+        return None
+
+
+def lista_planes(anio, tipo=None):
+    try:
+        filtro = {'anio': int(anio)}
+        if tipo:
+            filtro['tipo'] = tipo
+        return list(db.planes.find(filtro))
+    except Exception as e:
+        _error(e)
+        return []
+
+
+def elimina_plan(anio, tipo, beneficiario):
+    try:
+        return db.planes.delete_one({'_id': id_registro(anio, tipo, beneficiario)}).deleted_count > 0
+    except Exception as e:
+        _error(e)
+        return False
+
