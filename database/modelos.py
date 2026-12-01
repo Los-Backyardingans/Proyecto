@@ -153,3 +153,59 @@ def modelo_hogar(personeria, nombre, personeria_vence, distrito, ubicacion,
     docu['atendidos'] = list(atendidos or [])
     docu['directiva'] = {'presidente': presidente, 'tesorero': tesorero}
     return docu
+
+
+# ------------------------------------------------------------------------------------------
+# Validación: lanza ValueError con todos los problemas encontrados
+# ------------------------------------------------------------------------------------------
+def valida_beneficiario(tipo, docu):
+    if tipo not in TIPOS:
+        raise ValueError('Tipo de beneficiario inválido: {0}'.format(tipo))
+
+    requeridos = ['_id', 'nombre', 'personeria_vence', 'distrito', 'ubicacion', 'telefonos', 'cuenta']
+    if tipo == 'junta':
+        requeridos += ['director']
+    elif tipo == 'institucion':
+        requeridos += ['correos', 'funciones', 'directiva']
+    else:
+        requeridos += ['correos', 'atencion', 'poblacion', 'puntos', 'horario', 'directiva']
+
+    errores = []
+    for campo in requeridos:
+        if docu.get(campo) in (None, '', [], {}):
+            errores.append('Falta el campo "{0}"'.format(campo))
+
+    # Cuenta bancaria
+    if docu.get('cuenta') and not (docu['cuenta'].get('banco') and docu['cuenta'].get('numero')):
+        errores.append('La cuenta debe tener banco y número')
+
+    # Director (juntas)
+    if tipo == 'junta' and docu.get('director') and not docu['director'].get('nombre'):
+        errores.append('El director debe tener nombre')
+
+    # Presidente y tesorero (instituciones y hogares)
+    if tipo in ('institucion', 'hogar') and docu.get('directiva'):
+        for cargo in ('presidente', 'tesorero'):
+            if not (docu['directiva'].get(cargo) or {}).get('nombre'):
+                errores.append('Falta el {0} de la junta directiva'.format(cargo))
+
+    # Hogares: valores permitidos y puntos de 1 a 5
+    if tipo == 'hogar':
+        if docu.get('atencion') and docu['atencion'] not in ATENCION:
+            errores.append('Atención debe ser: {0}'.format(', '.join(ATENCION)))
+        if docu.get('poblacion') and docu['poblacion'] not in POBLACION:
+            errores.append('Población debe ser: {0}'.format(', '.join(POBLACION)))
+        puntos = docu.get('puntos')
+        if puntos is not None and (not isinstance(puntos, int) or not 1 <= puntos <= 5):
+            errores.append('Los puntos deben estar entre 1 y 5')
+
+    # Cantidades por año (matrículas / atendidos)
+    for campo in ('matriculas', 'atendidos'):
+        for item in docu.get(campo, []):
+            if 'anio' not in item or item.get('cantidad', -1) < 0:
+                errores.append('"{0}" debe tener año y una cantidad mayor o igual a 0'.format(campo))
+                break
+
+    if errores:
+        raise ValueError('; '.join(errores))
+    return True
