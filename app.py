@@ -1,15 +1,19 @@
-# ----------------------------------------------------
-# Aplicación principal del Sistema Ley Caldera.
-# Este archivo inicia la API REST utilizando Flask,
-# configura Flask-CORS y define los endpoints iniciales.
-# -------------------------------------------------------
+"""================================================================================================
+Institute....: Universidad Técnica Nacional
+Headquarters.: Pacífico
+Career.......: Tecnologías de la Información
+Period.......: 3-2026
+Document.....: app.py
+Professor....: Jorge Ruiz (york)
+Student......: Jimena Cubero Serrano
+================================================================================================"""
 
 from flask import Flask, jsonify
 from flask_cors import CORS
 
 
 # ---------------------------------------------------------
-# CREACIÓN DE LA APLICACIÓN
+# CREATION OF THE APPLICATION
 # ---------------------------------------------------------
 
 app = Flask(__name__)
@@ -34,7 +38,7 @@ def inicio():
 
 
 # ---------------------------------------------------------
-# ENDPOINT PARA VERIFICAR EL FUNCIONAMIENTO
+# ENDPOINT TO VERIFY FUNCTIONALITY
 # ---------------------------------------------------------
 
 @app.route("/api/health", methods=["GET"])
@@ -46,7 +50,7 @@ def verificar_estado():
 
 
 # ---------------------------------------------------------
-# MANEJO DE ERROR 404
+# HANDLING 404 ERRORS
 # ---------------------------------------------------------
 
 @app.errorhandler(404)
@@ -60,7 +64,7 @@ def error_no_encontrado(error):
 
 
 # ---------------------------------------------------------
-# INICIO DEL SERVIDOR
+# SERVER STARTUP
 # ---------------------------------------------------------
 
 if __name__ == "__main__":
