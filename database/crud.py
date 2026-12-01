@@ -169,3 +169,42 @@ def elimina_parametro(clave):
     except Exception as e:
         _error(e)
         return False
+
+
+# ------------------------------------------------------------------------------------------
+# BENEFICIO LEY CALDERA POR AÑO: _id = año
+# ------------------------------------------------------------------------------------------
+def guarda_beneficio(anio, monto, observaciones=''):
+    try:
+        db.beneficio.update_one({'_id': int(anio)},
+                                {'$set': {'monto': float(monto), 'observaciones': observaciones}},
+                                upsert=True)
+        return True
+    except Exception as e:
+        _error(e)
+        return False
+
+
+def lee_beneficio(anio):
+    try:
+        return db.beneficio.find_one({'_id': int(anio)})
+    except Exception as e:
+        _error(e)
+        return None
+
+
+def lista_beneficios():
+    try:
+        return list(db.beneficio.find().sort('_id', -1))
+    except Exception as e:
+        _error(e)
+        return []
+
+
+def elimina_beneficio(anio):
+    try:
+        return db.beneficio.delete_one({'_id': int(anio)}).deleted_count > 0
+    except Exception as e:
+        _error(e)
+        return False
+
