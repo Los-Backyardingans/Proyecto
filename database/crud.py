@@ -255,3 +255,49 @@ def elimina_plan(anio, tipo, beneficiario):
         _error(e)
         return False
 
+
+# ------------------------------------------------------------------------------------------
+# INFORMES DE LIQUIDACIÓN: anio = año liquidado (el año anterior a la entrega)
+# ------------------------------------------------------------------------------------------
+def guarda_liquidacion(anio, tipo, beneficiario, fecha_entrega, monto_aplicado, detalle=None):
+    try:
+        docu = {'_id': id_registro(anio, tipo, beneficiario),
+                'anio': int(anio),
+                'tipo': tipo,
+                'beneficiario': beneficiario,
+                'fecha_entrega': a_fecha(fecha_entrega),
+                'monto_aplicado': float(monto_aplicado),
+                'detalle': detalle or []}
+        db.liquidaciones.replace_one({'_id': docu['_id']}, docu, upsert=True)
+        return True
+    except Exception as e:
+        _error(e)
+        return False
+
+
+def lee_liquidacion(anio, tipo, beneficiario):
+    try:
+        return db.liquidaciones.find_one({'_id': id_registro(anio, tipo, beneficiario)})
+    except Exception as e:
+        _error(e)
+        return None
+
+
+def lista_liquidaciones(anio, tipo=None):
+    try:
+        filtro = {'anio': int(anio)}
+        if tipo:
+            filtro['tipo'] = tipo
+        return list(db.liquidaciones.find(filtro))
+    except Exception as e:
+        _error(e)
+        return []
+
+
+def elimina_liquidacion(anio, tipo, beneficiario):
+    try:
+        return db.liquidaciones.delete_one({'_id': id_registro(anio, tipo, beneficiario)}).deleted_count > 0
+    except Exception as e:
+        _error(e)
+        return False
+
