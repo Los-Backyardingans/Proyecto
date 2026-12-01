@@ -45,3 +45,28 @@ def verificar_estado():
     }), 200
 
 
+# ---------------------------------------------------------
+# MANEJO DE ERROR 404
+# ---------------------------------------------------------
+
+@app.errorhandler(404)
+def error_no_encontrado(error):
+
+    return jsonify({
+        "estado": "error",
+        "codigo": 404,
+        "mensaje": "Endpoint no encontrado"
+    }), 404
+
+
+# ---------------------------------------------------------
+# INICIO DEL SERVIDOR
+# ---------------------------------------------------------
+
+if __name__ == "__main__":
+
+    app.run(
+        host="127.0.0.1",
+        port=5000,
+        debug=True
+    )
