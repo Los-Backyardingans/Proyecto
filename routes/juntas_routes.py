@@ -257,5 +257,96 @@ def actualizar_junta(id_beneficiario):
         "mensaje": "Junta actualizada correctamente."
     }), 200
 
+# ==============================================================================================
+# DELETE: ELIMINAR JUNTA
+# ==============================================================================================
+
+@juntas_bp.route("/<id_beneficiario>",methods=["DELETE"])
+
+def eliminar_junta(id_beneficiario):
+
+    # Revisamos que el registro exista.
+    if crud.lee_beneficiario(TIPO, id_beneficiario) is None:
+
+        return respuesta_error("Junta no encontrada.", 404)
+
+    # Si ya tiene movimientos, no se elimina para no dejar datos huérfanos.
+    if tiene_movimientos(TIPO, id_beneficiario):
+
+        return respuesta_error(
+            "No se puede eliminar: tiene planes, liquidaciones o distribuciones registradas. "
+            "Use PUT con {\"activo\": false} para darlo de baja.",
+            409
+        )
+
+    # Ejecutamos la eliminación mediante el módulo CRUD.
+    resultado = crud.elimina_beneficiario(
+        TIPO,
+        id_beneficiario
+    )
+
+    # Si no se eliminó ningún registro.
+    if not resultado:
+
+        return respuesta_error("No se pudo eliminar la junta.", 400)
+
+    # Si se eliminó correctamente.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Junta eliminada correctamente."
+    }), 200
+
+
+# ==============================================================================================
+# PUT: REGISTRAR LA MATRÍCULA ANUAL
+# ==============================================================================================
+
+@juntas_bp.route("/<id_beneficiario>/matricula",methods=["PUT"])
+
+def poner_matricula_junta(id_beneficiario):
+
+    # Obtenemos el JSON enviado por Postman.
+    datos = request.get_json(silent=True)
+
+    # Verificamos que los datos recibidos sean un objeto JSON.
+    if not isinstance(datos, dict):
+
+        return respuesta_error("Debe enviar los datos en formato JSON.", 400)
+
+    # Validamos el año y la cantidad.
+    if not entero_valido(datos.get("anio"), 1990, 2100):
+
+        return respuesta_error("El campo 'anio' debe ser un año válido (número entero).", 400)
+
+    if not entero_valido(datos.get("cantidad"), 0):
+
+        return respuesta_error("El campo 'cantidad' debe ser un número entero mayor o igual a 0.", 400)
+
+    # Revisamos que el registro exista.
+    if crud.lee_beneficiario(TIPO, id_beneficiario) is None:
+
+        return respuesta_error("Junta no encontrada.", 404)
+
+    # Guardamos la cantidad del año mediante la función CRUD.
+    resultado = crud.pone_cantidad_anual(
+        TIPO,
+        id_beneficiario,
+        datos["anio"],
+        datos["cantidad"]
+    )
+
+    # Si no se pudo guardar.
+    if not resultado:
+
+        return respuesta_error("No se pudo registrar los alumnos matriculados.", 400)
+
+    # Si se guardó correctamente.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Alumnos matriculados registrados correctamente.",
+        "anio": datos["anio"],
+        "cantidad": datos["cantidad"]
+    }), 200
+
 
 
