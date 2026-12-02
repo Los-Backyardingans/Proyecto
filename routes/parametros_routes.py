@@ -23,28 +23,50 @@ parametros_bp = Blueprint("parametros", __name__, url_prefix="/api/parametros")
 
 TOLERANCIA = 0.01
 
+CLAVES = ["porcentaje_juntas", "porcentaje_hogares", "porcentaje_instituciones",
+          "plan_fecha_inicio", "plan_fecha_limite",
+          "liquidacion_fecha_inicio", "liquidacion_fecha_limite"]
 
-PARAMETROS = {
-    "porcentaje_juntas": ("porcentaje", 50, "Porcentaje de los fondos para las juntas de educación"),
-    "porcentaje_hogares": ("porcentaje", 15, "Porcentaje de los fondos para los hogares de ancianos e infantes"),
-    "porcentaje_instituciones": ("porcentaje", 35, "Porcentaje de los fondos para las instituciones"),
-    "plan_fecha_inicio": ("fecha", None, "Primer día para entregar el plan de inversión"),
-    "plan_fecha_limite": ("fecha", None, "Último día para entregar el plan de inversión"),
-    "liquidacion_fecha_inicio": ("fecha", None, "Primer día para entregar el informe de liquidación"),
-    "liquidacion_fecha_limite": ("fecha", None, "Último día para entregar el informe de liquidación")
+# Tipo de cada parámetro: porcentaje o fecha
+TIPOS = {
+    "porcentaje_juntas": "porcentaje",
+    "porcentaje_hogares": "porcentaje",
+    "porcentaje_instituciones": "porcentaje",
+    "plan_fecha_inicio": "fecha",
+    "plan_fecha_limite": "fecha",
+    "liquidacion_fecha_inicio": "fecha",
+    "liquidacion_fecha_limite": "fecha"
 }
-
-CLAVES_PORCENTAJES = ["porcentaje_juntas", "porcentaje_hogares", "porcentaje_instituciones"]
 
 # Pares de fechas (inicio, límite)
 PARES_FECHAS = [("plan_fecha_inicio", "plan_fecha_limite"),
                 ("liquidacion_fecha_inicio", "liquidacion_fecha_limite")]
 
+# Para que el valor que se usa mientras no se haya guardado otro
+DEFECTOS = {
+    "porcentaje_juntas": 50,
+    "porcentaje_hogares": 15,
+    "porcentaje_instituciones": 35,
+    "plan_fecha_inicio": None,
+    "plan_fecha_limite": None,
+    "liquidacion_fecha_inicio": None,
+    "liquidacion_fecha_limite": None
+}
+
+DESCRIPCIONES = {
+    "porcentaje_juntas": "Porcentaje de los fondos para las juntas de educación",
+    "porcentaje_hogares": "Porcentaje de los fondos para los hogares de ancianos e infantes",
+    "porcentaje_instituciones": "Porcentaje de los fondos para las instituciones",
+    "plan_fecha_inicio": "Primer día para entregar el plan de inversión",
+    "plan_fecha_limite": "Último día para entregar el plan de inversión",
+    "liquidacion_fecha_inicio": "Primer día para entregar el informe de liquidación",
+    "liquidacion_fecha_limite": "Último día para entregar el informe de liquidación"
+}
 
 # Devuelve el valor guardado de un parámetro, o el valor por defecto si no se ha guardado
 def valor_actual(clave):
 
-    return crud.lee_parametro(clave, PARAMETROS[clave][1])
+    return crud.lee_parametro(clave, DEFECTOS[clave][1])
 
 
 # =========================
@@ -54,12 +76,12 @@ def valor_actual(clave):
 def listar_parametros():
 
     datos = []
-    for clave in PARAMETROS:
+    for clave in CLAVES:
         datos.append({
             "clave": clave,
             "valor": valor_actual(clave),
-            "tipo": PARAMETROS[clave][0],
-            "descripcion": PARAMETROS[clave][2]
+            "tipo": TIPOS[clave][0],
+            "descripcion": DESCRIPCIONES[clave][2]
         })
 
     return jsonify({
