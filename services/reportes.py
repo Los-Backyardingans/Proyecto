@@ -186,3 +186,61 @@ def generar_reporte_liquidaciones(anio, tipo=None):
 
     return resultados
 
+def generar_resumen_distribucion(anio, tipo=None):
+    """
+    Calcula los totales generales de una distribución.
+    """
+    registros = generar_reporte_distribucion(anio, tipo)
+
+    return {
+        "anio": validar_anio(anio),
+        "cantidad_beneficiarios": len(registros),
+        "total_solicitado": sum(
+            float(r["monto_solicitado"]) for r in registros
+        ),
+        "total_otorgado": sum(
+            float(r["monto_otorgado"]) for r in registros
+        ),
+        "aprobados": sum(
+            1 for r in registros if r["estado"] == "aprobado"
+        ),
+        "rechazados": sum(
+            1 for r in registros if r["estado"] == "rechazado"
+        )
+    }
+
+
+def generar_resumen_liquidaciones(anio, tipo=None):
+    """
+    Calcula los totales de los informes de liquidación.
+    """
+    registros = generar_reporte_liquidaciones(anio, tipo)
+
+    liquidaciones_entregadas = [
+        r for r in registros if r["liquidacion_entregada"]
+    ]
+
+    return {
+        "anio": validar_anio(anio),
+        "cantidad_beneficiarios": len(registros),
+        "liquidaciones_entregadas": len(
+            liquidaciones_entregadas
+        ),
+        "liquidaciones_pendientes": (
+            len(registros) - len(liquidaciones_entregadas)
+        ),
+        "total_solicitado": sum(
+            float(r["monto_solicitado"]) for r in registros
+        ),
+        "total_otorgado": sum(
+            float(r["monto_otorgado"]) for r in registros
+        ),
+        "total_aplicado": sum(
+            r["monto_aplicado"]
+            for r in liquidaciones_entregadas
+        ),
+        "total_sin_usar": sum(
+            r["monto_sin_usar"]
+            for r in liquidaciones_entregadas
+        )
+    }
