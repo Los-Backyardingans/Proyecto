@@ -66,3 +66,23 @@ def listar_hogares():
         "datos": [a_json(registro) for registro in registros]
     }), 200
 
+# ==============================================================================================
+# GET: CONSULTAR HOGAR POR CÉDULA JURÍDICA
+# ==============================================================================================
+
+@hogares_bp.route("/<id_beneficiario>",methods=["GET"])
+def consultar_hogar(id_beneficiario):
+
+    registro = crud.lee_beneficiario(
+        TIPO,
+        id_beneficiario
+    )
+    if registro is None:
+
+        return respuesta_error("Hogar no encontrado.", 404)
+
+    return jsonify({
+        "estado": "correcto",
+        "datos": a_json(registro)
+    }), 200
+
