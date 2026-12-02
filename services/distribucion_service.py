@@ -166,3 +166,113 @@ def calcular_fondos_generales(anio):
     }
 
     return fondos
+
+# DISTRIBUCIÓN DE FONDOS PARA JUNTAS
+def calcular_distribucion_juntas(anio, fondo_juntas):
+    # Validamos el fondo disponible.
+    if isinstance(fondo_juntas, bool) or not isinstance(
+            fondo_juntas, (int, float)
+    ):
+        raise ValueError("El fondo de juntas debe ser numérico.")
+
+    if fondo_juntas < 0:
+        raise ValueError("El fondo de juntas no puede ser negativo.")
+
+    # Consultamos las juntas activas registradas en MongoDB.
+    juntas = crud.lista_beneficiarios("junta")
+
+    # Consultamos los planes de inversión del año correspondiente.
+    planes = crud.lista_planes(anio, "junta")
+
+    # Creamos un diccionario para localizar los planes por beneficiario.
+    planes_por_beneficiario = {
+        plan["beneficiario"]: plan for plan in planes
+    }
+
+    # Aquí guardaremos las juntas que cumplen las condiciones básicas.
+    juntas_participantes = []
+
+    # Aquí guardaremos los resultados de la distribución.
+    resultados = []
+
+    # Recorremos cada junta registrada.
+    for junta in juntas:
+
+        identificacion = junta["_id"]
+
+        # Buscamos el plan de inversión de la junta.
+        plan = planes_por_beneficiario.get(identificacion)
+
+        # Si no presentó el plan, queda rechazada.
+        if not plan:
+            resultados.append({
+                "tipo": "junta",
+                "beneficiario": identificacion,
+                "monto_solicitado": 0,
+                "monto_otorgado": 0,
+                "estado": "rechazado",
+                "motivo": "No presentó el plan de inversión."
+            })
+            continue
+
+        # Buscamos la matrícula correspondiente al año.
+        matricula = next(
+            (
+                registro["cantidad"]
+                for registro in junta.get("matriculas", [])
+                if registro["anio"] == anio
+            ),
+            0
+        )
+
+        # Si no existe matrícula, no puede participar.
+        if matricula <= 0:
+            resultados.append({
+                "tipo": "junta",
+                "beneficiario": identificacion,
+                "monto_solicitado": plan.get("monto_solicitado", 0),
+                "monto_otorgado": 0,
+                "estado": "rechazado",
+                "motivo": "No tiene matrícula registrada para el año."
+            })
+            continue
+
+        # Guardamos la junta que cumple las condiciones básicas.
+        juntas_participantes.append({
+            "identificacion": identificacion,
+            "matricula": matricula,
+            "plan": plan
+        })
+
+    # Sumamos las matrículas de las juntas participantes desde MongoDB.
+    # La función CRUD suma todas las juntas activas con matrícula.
+    # Por eso aquí calculamos el total usando las participantes elegibles.
+    total_estudiantes = sum(
+        junta["matricula"] for junta in juntas_participantes
+    )
+
+    # Validamos que existan estudiantes participantes.
+    if total_estudiantes <= 0:
+        return resultados
+
+    # Calculamos el promedio disponible por estudiante.
+    promedio_estudiante = fondo_juntas / total_estudiantes
+
+    # Recorremos las juntas que cumplen las condiciones.
+    for junta in juntas_participantes:
+        # Calculamos el monto correspondiente a la junta.
+        monto_otorgado = round(
+            promedio_estudiante * junta["matricula"], 2
+        )
+
+        # Guardamos el resultado aprobado.
+        resultados.append({
+            "tipo": "junta",
+            "beneficiario": junta["identificacion"],
+            "monto_solicitado": junta["plan"].get("monto_solicitado", 0),
+            "monto_otorgado": monto_otorgado,
+            "estado": "aprobado",
+            "motivo": ""
+        })
+
+    return resultados
