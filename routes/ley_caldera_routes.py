@@ -21,7 +21,7 @@ from routes import respuesta_error
 ley_caldera_bp = Blueprint("ley_caldera", __name__, url_prefix="/api/ley-caldera")
 
 
-# Convierte un documento de MongoDB (el _id es el año) en un diccionario para devolver
+# Convierte un documento de MongoDB en un diccionario para devolver
 def arma_fondo(docu):
 
     return {
@@ -44,3 +44,20 @@ def revisa_monto(datos):
         return "Las observaciones deben ser texto."
 
     return ""
+
+# ==============================================================================================
+# GET: LISTAR LOS MONTOS DE TODOS LOS AÑOS
+# ==============================================================================================
+
+@ley_caldera_bp.route("", methods=["GET"])
+def listar_fondos():
+
+    fondos = []
+    for docu in crud.lista_beneficios():
+        fondos.append(arma_fondo(docu))
+
+    return jsonify({
+        "estado": "correcto",
+        "total": len(fondos),
+        "datos": fondos
+    }), 200
