@@ -49,7 +49,7 @@ def borra_archivo(ruta):
             beneficiario = request.form.get("beneficiario", "").strip()
             tipo = request.form.get("tipo", "institucion").strip()
             texto_fecha = request.form.get("fecha_entrega", "").strip()
-            anio_esperado = request.form.get("anio", "").strip()
+            anho_esperado = request.form.get("anio", "").strip()
 
             # Datos obligatorios
             if archivo is None or archivo.filename == "":
@@ -61,7 +61,7 @@ def borra_archivo(ruta):
             if tipo not in TIPOS:
                 return respuesta_error("Tipo de beneficiario inválido: {0}.".format(tipo), 400)
 
-            if anio_esperado != "" and not anio_esperado.isdigit():
+            if anho_esperado != "" and not anho_esperado.isdigit():
                 return respuesta_error("El año debe ser un número.", 400)
 
             # Fecha de entrega: la que se recibe o la de hoy
@@ -83,10 +83,10 @@ def borra_archivo(ruta):
             # Lee y revisa el contenido del Excel, el archivo temporal siempre se borra
             try:
                 plan = lectura_plan(ruta)
-                if anio_esperado == "":
+                if anho_esperado == "":
                     validaciones.valida_plan(plan)
                 else:
-                    validaciones.valida_plan(plan, anio_esperado)
+                    validaciones.valida_plan(plan, anho_esperado)
             except ValueError as excp:
                 borra_archivo(ruta)
 
