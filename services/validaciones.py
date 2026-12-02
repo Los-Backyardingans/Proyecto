@@ -107,3 +107,59 @@ def valida_duplicado(plan_existente):
     if plan_existente:
         raise ValueError('Ya existe un plan de inversión de este beneficiario para ese año')
     return True
+
+#========================================================================
+# Se asegura que sin importar si el Excel o el usuario envían la fecha como texto o
+# como fecha de sistema, el programa siempre trabaje con el mismo tipo de dato.
+#========================================================================
+def a_fecha(valor):
+    #Devuelve una fecha a partir de un objeto date, datetime o de un texto con formato 'dd/mm/aaaa' o 'aaaa-mm-dd'
+    if isinstance(valor, datetime):
+        return valor.date()
+    if hasattr(valor, 'year'):
+        return valor
+
+    for formato in ('%d/%m/%Y', '%Y-%m-%d'):
+        try:
+            return datetime.strptime(str(valor).strip(), formato).date()
+        except ValueError:
+            pass
+    raise ValueError('Fecha no válida: {0}'.format(valor))
+
+
+def plan_a_tiempo(fecha_entrega, fecha_inicio, fecha_limite):
+    #Verdadero si la fecha de entrega se encuentra entre las fechas de apertura y cierre de los planes
+    entrega = a_fecha(fecha_entrega)
+    return a_fecha(fecha_inicio) <= entrega <= a_fecha(fecha_limite)
+
+
+def motivo_rechazo(fecha_entrega, fecha_inicio, fecha_limite):
+    #Es el texto para la distribución cuando el plan llega con retraso; '' si llega a tiempo»
+    if plan_a_tiempo(fecha_entrega, fecha_inicio, fecha_limite):
+        return ''
+    return 'Plan entregado el {0}, fuera del plazo {1} - {2}'.format(
+        a_fecha(fecha_entrega).strftime('%d/%m/%Y'),
+        a_fecha(fecha_inicio).strftime('%d/%m/%Y'),
+        a_fecha(fecha_limite).strftime('%d/%m/%Y'))
+
+
+#========================================================================
+#Prueba: python validaciones.py
+#========================================================================
+if __name__ == '__main__':
+    import os
+    from excel_service import lectura_plan
+
+    carpeta = '../pruebas'
+    for nombre in os.listdir(carpeta):
+        if not nombre.lower().endswith('.xlsx') or nombre.startswith('~$'):
+            continue
+        print('==', nombre)
+        try:
+            valida_plan(lectura_plan(carpeta + '/' + nombre))
+            print('   OK, el plan es válido')
+        except ValueError as excp:
+            for mensaje in str(excp).split('; '):
+                print('   ERROR:', mensaje)
+
+    print(motivo_rechazo('05/11/2026', '01/03/2026', '31/10/2026'))
