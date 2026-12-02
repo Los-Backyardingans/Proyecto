@@ -14,9 +14,9 @@ from database import crud
 from routes import respuesta_error
 
 
-# ==============================================================================================
+# ================================
 # CREACIÓN DEL BLUEPRINT
-# ==============================================================================================
+# ================================
 
 ley_caldera_bp = Blueprint("ley_caldera", __name__, url_prefix="/api/ley-caldera")
 
@@ -45,9 +45,9 @@ def revisa_monto(datos):
 
     return ""
 
-# ==============================================================================================
+# ============================================
 # GET: LISTAR LOS MONTOS DE TODOS LOS AÑOS
-# ==============================================================================================
+# ============================================
 
 @ley_caldera_bp.route("", methods=["GET"])
 def listar_fondos():
@@ -62,9 +62,9 @@ def listar_fondos():
         "datos": fondos
     }), 200
 
-# ==============================================================================================
+# ======================================
 # GET: CONSULTAR EL MONTO DE UN AÑO
-# ==============================================================================================
+# ======================================
 
 @ley_caldera_bp.route("/<int:anio>", methods=["GET"])
 def consultar_fondo(anio):
@@ -81,9 +81,9 @@ def consultar_fondo(anio):
         "datos": arma_fondo(docu)
     }), 200
 
-# ==============================================================================================
+# ======================================
 # POST: REGISTRAR EL MONTO DE UN AÑO
-# ==============================================================================================
+# ======================================
 
 @ley_caldera_bp.route("", methods=["POST"])
 def registrar_fondo():
@@ -137,3 +137,51 @@ def registrar_fondo():
             "observaciones": observaciones
         }
     }), 201
+
+# =======================================
+# PUT: CORREGIR EL MONTO DE UN AÑO
+# =======================================
+
+@ley_caldera_bp.route("/<int:anio>", methods=["PUT"])
+def actualizar_fondo(anio):
+
+    datos = request.get_json(silent=True)
+
+    # Verificamos que se hayan enviado datos.
+    if datos is None or type(datos) != dict:
+
+        return respuesta_error("Debe enviar los cambios en formato JSON.", 400)
+
+    # Buscamos el registro actual.
+    actual = crud.lee_beneficio(anio)
+
+    if actual is None:
+
+        return respuesta_error("No hay un monto registrado para el año {0}.".format(anio), 404)
+
+    problema = revisa_monto(datos)
+
+    if problema != "":
+
+        return respuesta_error(problema, 400)
+
+    # Si no se envían observaciones, se dejan las que ya tenía.
+    observaciones = actual["observaciones"]
+    if "observaciones" in datos:
+        observaciones = datos["observaciones"]
+
+    guardado = crud.guarda_beneficio(anio, datos["monto"], observaciones)
+
+    if not guardado:
+
+        return respuesta_error("No fue posible actualizar el monto. Verifique la conexión.", 500)
+
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Monto de la Ley Caldera actualizado correctamente.",
+        "datos": {
+            "anio": anio,
+            "monto": datos["monto"],
+            "observaciones": observaciones
+        }
+    }), 200
