@@ -120,3 +120,23 @@ def actualizar_parametros():
                 ", ".join(desconocidos), ", ".join(CLAVES)),
             400
         )
+
+#Revisamos cada valor recibido. Las fechas se dejan como dd/mm/aaaa.
+    nuevos = {}
+    errores = []
+    for clave in cambios:
+            valor = cambios[clave]
+
+            if TIPOS[clave] == "porcentaje":
+                if type(valor) not in (int, float) or valor < 0 or valor > 100:
+                    errores.append("{0} debe ser un número entre 0 y 100".format(clave))
+                else:
+                    nuevos[clave] = valor
+            else:
+                try:
+                    nuevos[clave] = validaciones.a_fecha(valor).strftime("%d/%m/%Y")
+                except ValueError:
+                    errores.append("{0} debe ser una fecha dd/mm/aaaa o aaaa-mm-dd".format(clave))
+
+        if len(errores) > 0:
+            return respuesta_error("; ".join(errores), 400)
