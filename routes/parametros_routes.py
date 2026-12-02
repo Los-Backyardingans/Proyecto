@@ -42,7 +42,7 @@ TIPOS = {
 PARES_FECHAS = [("plan_fecha_inicio", "plan_fecha_limite"),
                 ("liquidacion_fecha_inicio", "liquidacion_fecha_limite")]
 
-# Para que el valor que se usa mientras no se haya guardado otro
+# Valor que se usa mientras no se haya guardado otro
 DEFECTOS = {
     "porcentaje_juntas": 50,
     "porcentaje_hogares": 15,
@@ -66,7 +66,7 @@ DESCRIPCIONES = {
 # Devuelve el valor guardado de un parámetro, o el valor por defecto si no se ha guardado
 def valor_actual(clave):
 
-    return crud.lee_parametro(clave, DEFECTOS[clave][1])
+    return crud.lee_parametro(clave, DEFECTOS[clave])
 
 
 # =========================
@@ -80,8 +80,8 @@ def listar_parametros():
         datos.append({
             "clave": clave,
             "valor": valor_actual(clave),
-            "tipo": TIPOS[clave][0],
-            "descripcion": DESCRIPCIONES[clave][2]
+            "tipo": TIPOS[clave],
+            "descripcion": DESCRIPCIONES[clave]
         })
 
     return jsonify({
@@ -90,9 +90,9 @@ def listar_parametros():
         "datos": datos
     }), 200
 
-# ==============================================================================================
+# ============================
 # PUT: CAMBIAR PARÁMETROS
-# ==============================================================================================
+# ============================
 @parametros_bp.route("", methods=["PUT"])
 def actualizar_parametros():
 
@@ -186,7 +186,7 @@ def actualizar_parametros():
                         400
                     )
 
-    # Ya está todo revisado, ahora sí se guarda.
+    # cuando ya esta todo revisado, ahora sí se guarda.
     for clave in nuevos:
         if not crud.guarda_parametro(clave, nuevos[clave], DESCRIPCIONES[clave]):
 
