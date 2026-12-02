@@ -94,3 +94,72 @@ def anho_del_periodo(periodo):
 
     return fin
 
+
+def lectura_plan(ruta):
+    hoja = abre_hoja(ruta)
+
+    if hoja.nrows < FIL_DETALLE + 1:
+        raise ValueError('El archivo no tiene la estructura de un plan de inversión')
+
+    plan = {
+        'titulo': texto(hoja, FIL_TITULO, COL_ROTULO),
+        'codigo': texto(hoja, FIL_CODIGO, COL_DATO),
+        'institucion': texto(hoja, FIL_INSTITUCION, COL_DATO),
+        'encargada': texto(hoja, FIL_ENCARGADA, COL_DATO),
+        'periodo': texto(hoja, FIL_PERIODO, COL_DATO),
+        'anio': None,
+        'descripcion': texto(hoja, FIL_DESCRIPCION, COL_DESCRIPCION),
+        'detalle': [],
+        'total_excel': None,
+        'total_calculado': 0.0
+    }
+
+    try:
+        plan['anio'] = anho_del_periodo(plan['periodo'])
+    except ValueError:
+        plan['anio'] = None
+
+    fil = FIL_DETALLE
+    while fil < hoja.nrows:
+        if texto(hoja, fil, COL_CANTIDAD) == ROTULO_TOTAL:
+            plan['total_excel'] = numero(hoja, fil, COL_SUBTOTAL)
+            break
+
+        nombre = texto(hoja, fil, COL_ROTULO)
+        if nombre != '':
+            cantidad = numero(hoja, fil, COL_CANTIDAD)
+            precio = numero(hoja, fil, COL_PRECIO)
+
+            plan['detalle'].append({
+                'detalle': nombre,
+                'proveedor': texto(hoja, fil, COL_PROVEEDOR),
+                'proforma': texto(hoja, fil, COL_PROFORMA),
+                'cantidad': cantidad,
+                'precio_unitario': precio,
+                'subtotal': numero(hoja, fil, COL_SUBTOTAL)
+            })
+
+            if cantidad is not None and precio is not None:
+                plan['total_calculado'] += cantidad * precio
+        fil += 1
+
+    return plan
+
+#Para poder probar el lector con todos los archivos de Excel de la carpeta pruebas
+if __name__ == '__main__':
+    carpeta = '../pruebas'
+    for archivo in sorted(os.listdir(carpeta)):
+        # Skip the temporal files that Excel creates when a file is open (start with ~$)
+        if archivo.lower().endswith('.xlsx') and not archivo.startswith('~$'):
+            print('=' * 60)
+            print('Archivo......: {0}'.format(archivo))
+            try:
+                datos = lectura_plan(carpeta + '/' + archivo)
+                print('Código.......: {0}'.format(datos['codigo']))
+                print('Institución..: {0}'.format(datos['institucion']))
+                print('Periodo......: {0} (año: {1})'.format(datos['periodo'], datos['anio']))
+                print('Líneas.......: {0}'.format(len(datos['detalle'])))
+                print('Total Excel..: {0}'.format(datos['total_excel']))
+                print('Total calc...: {0}'.format(datos['total_calculado']))
+            except ValueError as excp:
+                print('Error: {0}'.format(excp))
