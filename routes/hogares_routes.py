@@ -43,3 +43,26 @@ CAMPOS_PERMITIDOS = [
 
 VALORES_POR_DEFECTO = {"activo": True, "disponibilidad": "", "atendidos": []}
 
+# ==============================================================================================
+# GET: LISTAR HOGARES
+# ==============================================================================================
+
+@hogares_bp.route("", methods=["GET"])
+def listar_hogares():
+
+    activos = request.args.get(
+        "activos",
+        "true"
+    ).lower() == "true"
+
+    registros = crud.lista_beneficiarios(
+        TIPO,
+        solo_activos=activos
+    )
+    return jsonify({
+        "estado": "correcto",
+        "tipo": TIPO,
+        "total": len(registros),
+        "datos": [a_json(registro) for registro in registros]
+    }), 200
+
