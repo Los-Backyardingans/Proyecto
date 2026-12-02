@@ -42,7 +42,6 @@ def valida_plan(plan, anio=None):
     elif plan['anio'] is None:
         errores.append('El periodo "{0}" no es válido, debe ser como 2022 - 2023'.format(plan['periodo']))
 
-
     if len(errores) > 0:
         raise ValueError('; '.join(errores))
     return True
