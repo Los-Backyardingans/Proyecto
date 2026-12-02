@@ -95,6 +95,7 @@ def consultar_institucion(id_beneficiario):
 
 @instituciones_bp.route("",methods=["POST"])
 
+
 def registrar_institucion():
 
     datos = request.get_json(silent=True)
@@ -161,3 +162,90 @@ def registrar_institucion():
         "tipo": TIPO,
         "id": registro["_id"]
     }), 201
+
+
+# ==============================================================================================
+# PUT: ACTUALIZAR INSTITUCIÓN
+# ==============================================================================================
+
+@instituciones_bp.route("/<id_beneficiario>",methods=["PUT"])
+
+def actualizar_institucion(id_beneficiario):
+
+    # Obtenemos los datos que se desean modificar.
+    cambios = request.get_json(silent=True)
+
+    # Validamos que se hayan enviado datos.
+    if cambios is None:
+
+        return respuesta_error("Debe enviar los cambios en formato JSON.", 400)
+
+    # Verificamos que los cambios sean un objeto JSON.
+    if not isinstance(cambios, dict):
+
+        return respuesta_error("Los cambios deben enviarse como un objeto JSON.", 400)
+
+    # Buscamos el registro actual.
+    actual = crud.lee_beneficiario(
+        TIPO,
+        id_beneficiario
+    )
+
+    # Si el registro no existe.
+    if actual is None:
+
+        return respuesta_error("Institución no encontrada.", 404)
+
+    # La cédula jurídica es el _id y no se puede cambiar.
+    if "_id" in cambios:
+
+        if str(cambios["_id"]).strip() != id_beneficiario:
+
+            return respuesta_error("La cédula jurídica no se puede modificar.", 400)
+
+        # Quitamos el _id de los cambios, MongoDB no permite modificarlo.
+        del cambios["_id"]
+
+    # Rechazamos los campos que este tipo de beneficiario no usa.
+    sobrantes = campos_no_permitidos(cambios, CAMPOS_PERMITIDOS)
+
+    if sobrantes:
+
+        return respuesta_error(
+            "Campos no permitidos: {0}.".format(", ".join(sobrantes)),
+            400
+        )
+
+    # El campo activo solamente puede ser true o false.
+    if "activo" in cambios and not isinstance(cambios["activo"], bool):
+
+        return respuesta_error("El campo 'activo' debe ser true o false.", 400)
+
+    # Validamos el registro completo tal como quedaría después del cambio.
+    resultante = dict(actual)
+    resultante.update(cambios)
+
+    problema = validar_documento(TIPO, resultante)
+
+    if problema:
+
+        return respuesta_error(problema, 400)
+
+    # Ejecutamos la actualización en MongoDB.
+    resultado = crud.actualiza_beneficiario(
+        TIPO,
+        id_beneficiario,
+        cambios
+    )
+
+    # Si la actualización no fue exitosa.
+    if not resultado:
+
+        return respuesta_error("No se pudo actualizar la institución.", 400)
+
+    # Si se actualizó correctamente.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Institución actualizada correctamente."
+    }), 200
+
