@@ -90,3 +90,20 @@ def valida_plan(plan, anio=None):
     if len(errores) > 0:
         raise ValueError('; '.join(errores))
     return True
+
+#========================================================================
+#Las comprobaciones que requieren datos de la base de datos los obtienen a través de la ruta (crud.py).
+#========================================================================
+def valida_beneficiario_existe(beneficiario):
+    #"beneficiario" es el resultado de "crud.lee_beneficiario"; es "None" si no existe.
+    if not beneficiario:
+        raise ValueError('El beneficiario no está registrado')
+    return True
+
+
+def valida_duplicado(plan_existente):
+    #plan_existente es el resultado de crud.lee_plan; es None si no existe ninguno.
+    #guarda_plan realiza un reemplazo sin previo aviso, por lo que la ruta debe invocar esto primero.
+    if plan_existente:
+        raise ValueError('Ya existe un plan de inversión de este beneficiario para ese año')
+    return True
