@@ -147,3 +147,78 @@ def registrar_hogar():
         "id": registro["_id"]
     }), 201
 
+# ==============================================================================================
+# PUT: ACTUALIZAR HOGAR
+# ==============================================================================================
+
+@hogares_bp.route("/<id_beneficiario>",methods=["PUT"])
+def actualizar_hogar(id_beneficiario):
+
+    cambios = request.get_json(silent=True)
+
+    # Validamos que se hayan enviado datos.
+    if cambios is None:
+        return respuesta_error("Debe enviar los cambios en formato JSON.", 400)
+
+        # Verificamos que los cambios sean un objeto JSON.
+    if not isinstance(cambios, dict):
+        return respuesta_error("Los cambios deben enviarse como un objeto JSON.", 400)
+
+    # Buscamos el registro actual.
+    actual = crud.lee_beneficiario(
+        TIPO,
+        id_beneficiario
+    )
+
+    # Si el registro no existe.
+    if actual is None:
+        return respuesta_error("Hogar no encontrado.", 404)
+
+    # La cédula jurídica es el _id y no se puede cambiar.
+    if "_id" in cambios:
+
+        if str(cambios["_id"]).strip() != id_beneficiario:
+            return respuesta_error("La cédula jurídica no se puede modificar.", 400)
+
+        del cambios["_id"]
+
+
+    sobrantes = campos_no_permitidos(cambios, CAMPOS_PERMITIDOS)
+
+    if sobrantes:
+
+        return respuesta_error(
+            "Campos no permitidos: {0}.".format(", ".join(sobrantes)),
+            400
+        )
+
+    # El campo activo solamente puede ser true o false.
+    if "activo" in cambios and not isinstance(cambios["activo"], bool):
+
+        return respuesta_error("El campo 'activo' debe ser true o false.", 400)
+
+    resultante = dict(actual)
+    resultante.update(cambios)
+
+    problema = validar_documento(TIPO, resultante)
+
+    if problema:
+        return respuesta_error(problema, 400)
+
+
+    resultado = crud.actualiza_beneficiario(
+        TIPO,
+        id_beneficiario,
+        cambios
+    )
+
+    if not resultado:
+
+        return respuesta_error("No se pudo actualizar el hogar.", 400)
+
+    # Si se actualizó correctamente.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Hogar actualizado correctamente."
+    }), 200
+
