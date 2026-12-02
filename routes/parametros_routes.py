@@ -45,3 +45,25 @@ PARES_FECHAS = [("plan_fecha_inicio", "plan_fecha_limite"),
 def valor_actual(clave):
 
     return crud.lee_parametro(clave, PARAMETROS[clave][1])
+
+
+# =========================
+# GET: LISTAR PARÁMETROS
+# =========================
+@parametros_bp.route("", methods=["GET"])
+def listar_parametros():
+
+    datos = []
+    for clave in PARAMETROS:
+        datos.append({
+            "clave": clave,
+            "valor": valor_actual(clave),
+            "tipo": PARAMETROS[clave][0],
+            "descripcion": PARAMETROS[clave][2]
+        })
+
+    return jsonify({
+        "estado": "correcto",
+        "total": len(datos),
+        "datos": datos
+    }), 200
