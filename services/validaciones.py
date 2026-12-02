@@ -42,50 +42,50 @@ def valida_plan(plan, anio=None):
     elif plan['anio'] is None:
         errores.append('El periodo "{0}" no es válido, debe ser como 2022 - 2023'.format(plan['periodo']))
 
-        # Se comprobar el año esperado
-        if anio is not None and plan['anio'] is not None:
-            if plan['anio'] != int(anio):
-                errores.append('El plan es del año {0} y se esperaba el año {1}'.format(plan['anio'], anio))
+    # Se comprobar el año esperado
+    if anio is not None and plan['anio'] is not None:
+        if plan['anio'] != int(anio):
+            errores.append('El plan es del año {0} y se esperaba el año {1}'.format(plan['anio'], anio))
 
-        # Se revisa cada línea del detalle
-        if len(plan['detalle']) == 0:
-            errores.append('El plan no tiene líneas de detalle')
+    # Se revisa cada línea del detalle
+    if len(plan['detalle']) == 0:
+        errores.append('El plan no tiene líneas de detalle')
 
-        numero = 0
-        for linea in plan['detalle']:
-            numero = numero + 1
-            pref = 'Línea {0}'.format(numero)
+    numero = 0
+    for linea in plan['detalle']:
+        numero = numero + 1
+        pref = 'Línea {0}'.format(numero)
 
-            if linea['detalle'] == '':
-                errores.append('{0}: falta el detalle'.format(pref))
-            if linea['proveedor'] == '':
-                errores.append('{0}: falta el proveedor'.format(pref))
-            if linea['proforma'] == '':
-                errores.append('{0}: falta la proforma'.format(pref))
+        if linea['detalle'] == '':
+            errores.append('{0}: falta el detalle'.format(pref))
+        if linea['proveedor'] == '':
+            errores.append('{0}: falta el proveedor'.format(pref))
+        if linea['proforma'] == '':
+            errores.append('{0}: falta la proforma'.format(pref))
 
-            cantidad = linea['cantidad']
-            precio = linea['precio_unitario']
-            subtotal = linea['subtotal']
+        cantidad = linea['cantidad']
+        precio = linea['precio_unitario']
+        subtotal = linea['subtotal']
 
-            if cantidad is None or cantidad <= 0:
-                errores.append('{0}: la cantidad debe ser un número mayor que cero'.format(pref))
-            if precio is None or precio <= 0:
-                errores.append('{0}: el precio debe ser un número mayor que cero'.format(pref))
+        if cantidad is None or cantidad <= 0:
+            errores.append('{0}: la cantidad debe ser un número mayor que cero'.format(pref))
+        if precio is None or precio <= 0:
+            errores.append('{0}: el precio debe ser un número mayor que cero'.format(pref))
 
-            if subtotal is None:
-                errores.append('{0}: el subtotal no es un número'.format(pref))
-            elif cantidad is not None and precio is not None:
-                if abs(subtotal - cantidad * precio) > TOLERANCIA:
-                    errores.append('{0}: el subtotal {1:,.2f} no coincide con cantidad x precio {2:,.2f}'
-                                   .format(pref, subtotal, cantidad * precio))
-        # Se revisa el total
-        if plan['total_excel'] is None:
-            errores.append('No se encontró el total de la inversión')
-        elif abs(plan['total_excel'] - plan['total_calculado']) > TOLERANCIA:
-            errores.append('El total del Excel {0:,.2f} no coincide con la suma de las líneas {1:,.2f}'
-                           .format(plan['total_excel'], plan['total_calculado']))
-        elif plan['total_excel'] <= 0:
-            errores.append('El total de la inversión debe ser mayor que cero')
+        if subtotal is None:
+            errores.append('{0}: el subtotal no es un número'.format(pref))
+        elif cantidad is not None and precio is not None:
+            if abs(subtotal - cantidad * precio) > TOLERANCIA:
+                errores.append('{0}: el subtotal {1:,.2f} no coincide con cantidad x precio {2:,.2f}'
+                               .format(pref, subtotal, cantidad * precio))
+    # Se revisa el total
+    if plan['total_excel'] is None:
+        errores.append('No se encontró el total de la inversión')
+    elif abs(plan['total_excel'] - plan['total_calculado']) > TOLERANCIA:
+        errores.append('El total del Excel {0:,.2f} no coincide con la suma de las líneas {1:,.2f}'
+                       .format(plan['total_excel'], plan['total_calculado']))
+    elif plan['total_excel'] <= 0:
+        errores.append('El total de la inversión debe ser mayor que cero')
 
     if len(errores) > 0:
         raise ValueError('; '.join(errores))
