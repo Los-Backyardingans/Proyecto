@@ -38,4 +38,3 @@ CAMPOS_PERMITIDOS = [
 
 VALORES_POR_DEFECTO = {"activo": True, "codigo": None}
 
-
