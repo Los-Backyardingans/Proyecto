@@ -249,3 +249,42 @@ def actualizar_institucion(id_beneficiario):
         "mensaje": "Institución actualizada correctamente."
     }), 200
 
+# ==============================================================================================
+# DELETE: ELIMINAR INSTITUCIÓN
+# ==============================================================================================
+
+@instituciones_bp.route("/<id_beneficiario>", methods=["DELETE"])
+
+def eliminar_institucion(id_beneficiario):
+
+    # Revisamos que el registro exista.
+    if crud.lee_beneficiario(TIPO, id_beneficiario) is None:
+
+        return respuesta_error("Institución no encontrada.", 404)
+
+    # Si ya tiene movimientos, no se elimina para no dejar datos huérfanos.
+    if tiene_movimientos(TIPO, id_beneficiario):
+
+        return respuesta_error(
+            "No se puede eliminar: tiene planes, liquidaciones o distribuciones registradas. "
+            "Use PUT con {\"activo\": false} para darlo de baja.",
+            409
+        )
+
+    # Ejecutamos la eliminación mediante el módulo CRUD.
+    resultado = crud.elimina_beneficiario(
+        TIPO,
+        id_beneficiario
+    )
+
+    # Si no se eliminó ningún registro.
+    if not resultado:
+
+        return respuesta_error("No se pudo eliminar la institución.", 400)
+
+    # Si se eliminó correctamente.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Institución eliminada correctamente."
+    }), 200
+
