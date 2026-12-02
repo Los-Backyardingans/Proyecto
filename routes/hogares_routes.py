@@ -222,3 +222,77 @@ def actualizar_hogar(id_beneficiario):
         "mensaje": "Hogar actualizado correctamente."
     }), 200
 
+# ==============================================================================================
+# DELETE: ELIMINAR HOGAR
+# ==============================================================================================
+@hogares_bp.route("/<id_beneficiario>",methods=["DELETE"])
+
+def eliminar_hogar(id_beneficiario):
+
+    # Revisamos que el registro exista.
+    if crud.lee_beneficiario(TIPO, id_beneficiario) is None:
+        return respuesta_error("Hogar no encontrado.", 404)
+
+    if tiene_movimientos(TIPO, id_beneficiario):
+        return respuesta_error(
+            "No se puede eliminar: tiene planes, liquidaciones o distribuciones registradas. "
+            "Use PUT con {\"activo\": false} para darlo de baja.",
+            409
+        )
+
+    resultado = crud.elimina_beneficiario(
+        TIPO,
+        id_beneficiario
+    )
+
+    # Si no se eliminó ningún registro.
+    if not resultado:
+        return respuesta_error("No se pudo eliminar el hogar.", 400)
+
+    # Si se eliminó correctamente.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Hogar eliminado correctamente."
+    }), 200
+
+# ==============================================================================================
+# PUT: REGISTRAR LAS PERSONAS ATENDIDAS
+# ==============================================================================================
+@hogares_bp.route("/<id_beneficiario>/atendidos",methods=["PUT"])
+
+def poner_atendidos_hogar(id_beneficiario):
+    datos = request.get_json(silent=True)
+
+    if not isinstance(datos, dict):
+        return respuesta_error("Debe enviar los datos en formato JSON.", 400)
+
+        # Validamos el año y la cantidad.
+    if not entero_valido(datos.get("anio"), 1990, 2100):
+        return respuesta_error("El campo 'anio' debe ser un año válido (número entero).", 400)
+
+    if not entero_valido(datos.get("cantidad"), 0):
+        return respuesta_error("El campo 'cantidad' debe ser un número entero mayor o igual a 0.", 400)
+
+        # Revisamos que el registro exista.
+    if crud.lee_beneficiario(TIPO, id_beneficiario) is None:
+        return respuesta_error("Hogar no encontrado.", 404)
+
+    resultado = crud.pone_cantidad_anual(
+        TIPO,
+        id_beneficiario,
+        datos["anio"],
+        datos["cantidad"]
+    )
+
+    # Si no se pudo guardar.
+    if not resultado:
+        return respuesta_error("No se pudo registrar las personas atendidas.", 400)
+
+    # Si se guardó correctamente.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Personas atendidas registrados correctamente.",
+        "anio": datos["anio"],
+        "cantidad": datos["cantidad"]
+    }), 200
+
