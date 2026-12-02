@@ -97,3 +97,25 @@ def borra_archivo(ruta):
 
                 return respuesta_error("Error interno al leer el archivo.", 500)
             borra_archivo(ruta)
+
+            # Revisiones que usan la base de datos
+            datos_benef = crud.lee_beneficiario(tipo, beneficiario)
+            try:
+                validaciones.valida_beneficiario_existe(datos_benef)
+            except ValueError as excp:
+
+                return respuesta_error(str(excp), 400)
+
+            # Las instituciones tienen código (Ins-001), debe ser el mismo que trae el Excel
+            if datos_benef.get("codigo") and datos_benef["codigo"] != plan["codigo"]:
+                return respuesta_error(
+                    "El código del Excel ({0}) no coincide con el del beneficiario ({1}).".format(
+                        plan["codigo"], datos_benef["codigo"]),
+                    400
+                )
+
+            try:
+                validaciones.valida_duplicado(crud.lee_plan(plan["anio"], tipo, beneficiario))
+            except ValueError as excp:
+
+                return respuesta_error(str(excp), 409)
