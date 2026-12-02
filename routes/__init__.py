@@ -59,3 +59,16 @@ def entero_valido(valor, minimo, maximo=None):
     return maximo is None or valor <= maximo
 
 
+# =====================================================
+# MOVIMIENTOS DEL BENEFICIARIO
+# =====================================================
+
+def tiene_movimientos(tipo, id_beneficiario):
+    filtro = {"tipo": tipo, "beneficiario": id_beneficiario}
+
+    return (
+            db.planes.find_one(filtro) is not None
+            or db.liquidaciones.find_one(filtro) is not None
+            or db.distribucion.find_one(filtro) is not None
+    )
+
