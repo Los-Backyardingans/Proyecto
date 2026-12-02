@@ -80,3 +80,60 @@ def consultar_fondo(anio):
         "estado": "correcto",
         "datos": arma_fondo(docu)
     }), 200
+
+# ==============================================================================================
+# POST: REGISTRAR EL MONTO DE UN AÑO
+# ==============================================================================================
+
+@ley_caldera_bp.route("", methods=["POST"])
+def registrar_fondo():
+
+    datos = request.get_json(silent=True)
+
+    # Verificamos que se hayan enviado datos.
+    if datos is None or type(datos) != dict:
+
+        return respuesta_error("Debe enviar los datos en formato JSON.", 400)
+
+    if "anio" not in datos:
+
+        return respuesta_error("Falta el año.", 400)
+
+    if type(datos["anio"]) != int or datos["anio"] < 2000 or datos["anio"] > 2100:
+
+        return respuesta_error("El año debe ser un número entero, por ejemplo 2027.", 400)
+
+    problema = revisa_monto(datos)
+
+    if problema != "":
+
+        return respuesta_error(problema, 400)
+
+    # Si ya existe un monto para ese año, devolvemos un error 409.
+    if crud.lee_beneficio(datos["anio"]) is not None:
+
+        return respuesta_error(
+            "Ya existe un monto para el año {0}. Use el PUT para corregirlo.".format(datos["anio"]),
+            409
+        )
+
+    observaciones = ""
+    if "observaciones" in datos:
+        observaciones = datos["observaciones"]
+
+    guardado = crud.guarda_beneficio(datos["anio"], datos["monto"], observaciones)
+
+    if not guardado:
+
+        return respuesta_error("No fue posible guardar el monto. Verifique la conexión.", 500)
+
+    # Si se registró correctamente, devolvemos HTTP 201.
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Monto de la Ley Caldera registrado correctamente.",
+        "datos": {
+            "anio": datos["anio"],
+            "monto": datos["monto"],
+            "observaciones": observaciones
+        }
+    }), 201
