@@ -73,3 +73,27 @@ def borra_archivo(ruta):
             except ValueError as excp:
 
                 return respuesta_error(str(excp), 400)
+
+            # Escribe el Excel en la carpeta temporal
+            os.makedirs("temp", exist_ok=True)
+            ruta = os.getcwd() + "/temp/" + beneficiario + "_" + os.path.basename(archivo.filename)
+            with open(ruta, "wb") as buffer:
+                buffer.write(archivo.read())
+
+            # Lee y revisa el contenido del Excel, el archivo temporal siempre se borra
+            try:
+                plan = lectura_plan(ruta)
+                if anio_esperado == "":
+                    validaciones.valida_plan(plan)
+                else:
+                    validaciones.valida_plan(plan, anio_esperado)
+            except ValueError as excp:
+                borra_archivo(ruta)
+
+                return respuesta_error(str(excp), 400)
+            except Exception as excp:
+                print(excp)
+                borra_archivo(ruta)
+
+                return respuesta_error("Error interno al leer el archivo.", 500)
+            borra_archivo(ruta)
