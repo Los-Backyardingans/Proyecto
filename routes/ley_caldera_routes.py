@@ -61,3 +61,22 @@ def listar_fondos():
         "total": len(fondos),
         "datos": fondos
     }), 200
+
+# ==============================================================================================
+# GET: CONSULTAR EL MONTO DE UN AÑO
+# ==============================================================================================
+
+@ley_caldera_bp.route("/<int:anio>", methods=["GET"])
+def consultar_fondo(anio):
+
+    docu = crud.lee_beneficio(anio)
+
+    # Si no lo encontramos, devolvemos un error 404.
+    if docu is None:
+
+        return respuesta_error("No hay un monto registrado para el año {0}.".format(anio), 404)
+
+    return jsonify({
+        "estado": "correcto",
+        "datos": arma_fondo(docu)
+    }), 200
