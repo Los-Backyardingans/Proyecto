@@ -78,6 +78,14 @@ def valida_plan(plan, anio=None):
                 if abs(subtotal - cantidad * precio) > TOLERANCIA:
                     errores.append('{0}: el subtotal {1:,.2f} no coincide con cantidad x precio {2:,.2f}'
                                    .format(pref, subtotal, cantidad * precio))
+        # Se revisa el total
+        if plan['total_excel'] is None:
+            errores.append('No se encontró el total de la inversión')
+        elif abs(plan['total_excel'] - plan['total_calculado']) > TOLERANCIA:
+            errores.append('El total del Excel {0:,.2f} no coincide con la suma de las líneas {1:,.2f}'
+                           .format(plan['total_excel'], plan['total_calculado']))
+        elif plan['total_excel'] <= 0:
+            errores.append('El total de la inversión debe ser mayor que cero')
 
     if len(errores) > 0:
         raise ValueError('; '.join(errores))
