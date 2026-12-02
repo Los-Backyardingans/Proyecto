@@ -89,3 +89,34 @@ def listar_parametros():
         "total": len(datos),
         "datos": datos
     }), 200
+
+# ============================
+# PUT: CAMBIAR PARÁMETROS
+# ============================
+@parametros_bp.route("", methods=["PUT"])
+def actualizar_parametros():
+
+    cambios = request.get_json(silent=True)
+
+    # Verificamos que se hayan enviado datos.
+    if cambios is None:
+
+        return respuesta_error("Debe enviar los cambios en formato JSON.", 400)
+
+    if type(cambios) != dict or len(cambios) == 0:
+
+        return respuesta_error("Los cambios deben enviarse como un objeto JSON con al menos un parámetro.", 400)
+
+    # Rechazamos los parámetros que no existen.
+    desconocidos = []
+    for clave in cambios:
+        if clave not in CLAVES:
+            desconocidos.append(clave)
+
+    if len(desconocidos) > 0:
+
+        return respuesta_error(
+            "Parámetros no permitidos: {0}. Los permitidos son: {1}.".format(
+                ", ".join(desconocidos), ", ".join(CLAVES)),
+            400
+        )
