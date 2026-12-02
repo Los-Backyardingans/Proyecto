@@ -11,6 +11,8 @@ Student......: Jimena Cubero Serrano
 from flask import Flask, jsonify
 from flask_cors import CORS
 
+#importar las rutas
+from routes.distribucion_routes import distribucion_bp
 
 # ---------------------------------------------------------
 # CREATION OF THE APPLICATION
@@ -20,6 +22,9 @@ app = Flask(__name__)
 
 # Permite la comunicación desde otros orígenes.
 CORS(app)
+
+# Registrar las rutas de distribución
+app.register_blueprint(distribucion_bp)
 
 
 # ---------------------------------------------------------
