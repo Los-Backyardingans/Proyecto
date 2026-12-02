@@ -119,3 +119,46 @@ def borra_archivo(ruta):
             except ValueError as excp:
 
                 return respuesta_error(str(excp), 409)
+
+            # Los planes tardíos también se guardan, la distribución los rechaza indicando el motivo
+            a_tiempo = None
+            motivo = ""
+            inicio = crud.lee_parametro(PARAM_PLAN_INICIO)
+            limite = crud.lee_parametro(PARAM_PLAN_LIMITE)
+            if inicio and limite:
+                try:
+                    a_tiempo = validaciones.plan_a_tiempo(fecha_entrega, inicio, limite)
+                    motivo = validaciones.motivo_rechazo(fecha_entrega, inicio, limite)
+                except ValueError as excp:
+                    # Un parámetro tiene una fecha mala, la carga continúa sin revisar el plazo
+                    print(excp)
+
+            guardado = crud.guarda_plan(
+                plan["anio"],
+                tipo,
+                beneficiario,
+                fecha_entrega,
+                plan["total_excel"],
+                plan["detalle"]
+            )
+
+            if not guardado:
+                return respuesta_error("No fue posible guardar el plan. Verifique la conexión.", 500)
+
+            # Si se guardó correctamente, devolvemos HTTP 201.
+            return jsonify({
+                "estado": "correcto",
+                "mensaje": "Plan de inversión cargado correctamente.",
+                "datos": {
+                    "anio": plan["anio"],
+                    "tipo": tipo,
+                    "beneficiario": beneficiario,
+                    "codigo": plan["codigo"],
+                    "institucion": plan["institucion"],
+                    "fecha_entrega": fecha_a_str(fecha_entrega),
+                    "monto_solicitado": plan["total_excel"],
+                    "lineas": len(plan["detalle"]),
+                    "a_tiempo": a_tiempo,
+                    "motivo": motivo
+                }
+            }), 201
