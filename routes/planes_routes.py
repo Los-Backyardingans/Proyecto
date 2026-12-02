@@ -162,3 +162,32 @@ def borra_archivo(ruta):
                     "motivo": motivo
                 }
             }), 201
+
+# ===============================
+# GET: LISTAR PLANES DE UN AÑO
+# ===============================
+
+        # Arma la lista de planes de un año (y ?tipo= opcional) en formato JSON
+        def lista_planes_json(anio):
+
+            tipo = request.args.get("tipo")
+
+            if tipo and tipo not in TIPOS:
+                return respuesta_error("Tipo de beneficiario inválido: {0}.".format(tipo), 400)
+
+            planes = []
+            for plan in crud.lista_planes(anio, tipo):
+                plan["fecha_entrega"] = fecha_a_str(plan.get("fecha_entrega"))
+                planes.append(plan)
+
+            return jsonify({
+                "estado": "correcto",
+                "anio": anio,
+                "total": len(planes),
+                "datos": planes
+            }), 200
+
+        @planes_bp.route("/<int:anio>", methods=["GET"])
+        def listar_planes_anio(anio):
+
+            return lista_planes_json(anio)
