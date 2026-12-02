@@ -38,3 +38,38 @@ def borra_archivo(ruta):
 
     if os.path.isfile(ruta):
         os.remove(ruta)
+
+# =========================================
+# POST: CARGAR PLAN DESDE EXCEL
+# =========================================
+        @planes_bp.route("", methods=["POST"])
+        def carga_plan():
+
+            archivo = request.files.get("archivo")
+            beneficiario = request.form.get("beneficiario", "").strip()
+            tipo = request.form.get("tipo", "institucion").strip()
+            texto_fecha = request.form.get("fecha_entrega", "").strip()
+            anio_esperado = request.form.get("anio", "").strip()
+
+            # Datos obligatorios
+            if archivo is None or archivo.filename == "":
+                return respuesta_error("Falta el archivo Excel del plan (campo archivo).", 400)
+
+            if beneficiario == "":
+                return respuesta_error("Falta el beneficiario (campo beneficiario).", 400)
+
+            if tipo not in TIPOS:
+                return respuesta_error("Tipo de beneficiario inválido: {0}.".format(tipo), 400)
+
+            if anio_esperado != "" and not anio_esperado.isdigit():
+                return respuesta_error("El año debe ser un número.", 400)
+
+            # Fecha de entrega: la que se recibe o la de hoy
+            try:
+                if texto_fecha == "":
+                    fecha_entrega = date.today()
+                else:
+                    fecha_entrega = validaciones.a_fecha(texto_fecha)
+            except ValueError as excp:
+
+                return respuesta_error(str(excp), 400)
