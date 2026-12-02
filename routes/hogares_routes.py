@@ -86,3 +86,64 @@ def consultar_hogar(id_beneficiario):
         "datos": a_json(registro)
     }), 200
 
+# ==============================================================================================
+# POST: REGISTRAR HOGAR
+# ==============================================================================================
+@hogares_bp.route("/",methods=["POST"])
+
+def registrar_hogar():
+    datos = request.get_json(silent=True)
+
+    if datos is None:
+
+        return respuesta_error("Debe enviar los datos en formato JSON.", 400)
+
+    # Verificamos que los datos recibidos sean un objeto JSON.
+    if not isinstance(datos, dict):
+
+        return respuesta_error("Los datos enviados deben ser un objeto JSON.", 400)
+
+    sobrantes = campos_no_permitidos(datos, CAMPOS_PERMITIDOS)
+
+    if sobrantes:
+
+        return respuesta_error(
+            "Campos no permitidos: {0}.".format(", ".join(sobrantes)),
+            400
+        )
+
+    registro = dict(VALORES_POR_DEFECTO)
+    registro.update(datos)
+
+    problema = validar_documento(TIPO, registro)
+
+    if problema:
+        return respuesta_error(problema, 400)
+
+    registro["_id"] = str(registro["_id"]).strip()
+
+    if crud.lee_beneficiario(TIPO, registro["_id"]) is not None:
+
+        return respuesta_error(
+            "Ya existe un hogar con la cédula jurídica {0}.".format(registro["_id"]),
+            409
+        )
+
+    resultado = crud.inserta_beneficiario(
+        TIPO,
+        registro
+    )
+
+    if not resultado:
+        return respuesta_error(
+            "No fue posible registrar el hogar. Verifique los datos y la conexión.",
+            400
+        )
+
+    return jsonify({
+        "estado": "correcto",
+        "mensaje": "Hogar registrado correctamente.",
+        "tipo": TIPO,
+        "id": registro["_id"]
+    }), 201
+
