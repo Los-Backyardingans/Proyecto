@@ -38,3 +38,29 @@ CAMPOS_PERMITIDOS = [
 
 VALORES_POR_DEFECTO = {"activo": True, "codigo": None}
 
+# ==============================================================================================
+# GET: LISTAR INSTITUCIONES
+# ==============================================================================================
+
+@instituciones_bp.route("", methods=["GET"])
+def listar_instituciones():
+
+    activos = request.args.get(
+        "activos",
+        "true"
+    ).lower() == "true"
+
+
+    registros = crud.lista_beneficiarios(
+        TIPO,
+        solo_activos=activos
+    )
+
+    # Devolvemos la respuesta en formato JSON.
+    return jsonify({
+        "estado": "correcto",
+        "tipo": TIPO,
+        "total": len(registros),
+        "datos": [a_json(registro) for registro in registros]
+    }), 200
+
