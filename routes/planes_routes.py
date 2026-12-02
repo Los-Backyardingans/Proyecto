@@ -191,3 +191,17 @@ def borra_archivo(ruta):
         def listar_planes_anio(anio):
 
             return lista_planes_json(anio)
+
+        #Lista un solo año, por defecto el año siguiente, los planes son para el presupuesto del año que viene
+        @planes_bp.route("", methods=["GET"])
+        def listar_planes():
+
+            anio = request.args.get("anio", "")
+
+            if anio != "" and not anio.isdigit():
+                return respuesta_error("El año debe ser un número.", 400)
+
+            if anio == "":
+                return lista_planes_json(date.today().year + 1)
+
+            return lista_planes_json(int(anio))
