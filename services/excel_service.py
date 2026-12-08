@@ -50,7 +50,10 @@ def abre_hoja(ruta):
         raise ValueError('El archivo debe ser un Excel con extensión .xlsx')
 
     try:
-        libro = xlrd.open_workbook(ruta)
+        # Se lee toodo el archivo a memoria para que no quede abierto
+        with open(ruta, 'rb') as archivo:
+            contenido = archivo.read()
+        libro = xlrd.open_workbook(file_contents=contenido)
         return libro.sheet_by_index(0)
     except Exception as excp:
         raise ValueError('No se pudo abrir el archivo Excel: {0}'.format(excp))
