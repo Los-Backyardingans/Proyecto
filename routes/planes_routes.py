@@ -36,8 +36,12 @@ PARAM_PLAN_LIMITE = "plan_fecha_limite"
 # Borra el archivo temporal
 def borra_archivo(ruta):
 
-    if os.path.isfile(ruta):
-        os.remove(ruta)
+    try:
+        if os.path.isfile(ruta):
+            os.remove(ruta)
+    except PermissionError as excp:
+        # Si Windows no deja borrarlo, no se cae la petición
+        print(excp)
 
 # =========================================
 # POST: CARGAR PLAN DESDE EXCEL
