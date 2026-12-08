@@ -1,7 +1,8 @@
-
 from flask import Blueprint, request, jsonify
-from Proyecto.services.liquidaciones_service import leer_liquidacion, calcular_resumen
+from services. liquidaciones_service import leer_liquidacion, calcular_resumen
 from database import crud
+
+Liquidaciones_bp = Blueprint('Liquidaciones',__name__)
 
 liquidaciones_bp = Blueprint('liquidaciones', __name__)
 
