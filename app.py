@@ -7,12 +7,30 @@ Document.....: app.py
 Professor....: Jorge Ruiz (york)
 Student......: Jimena Cubero Serrano
 ================================================================================================"""
-
+import app
 from flask import Flask, jsonify
 from flask_cors import CORS
 
 #importar las rutas
 from routes.distribucion_routes import distribucion_bp
+from routes.planes_routes import planes_bp
+from routes.parametros_routes import parametros_bp
+from routes.ley_caldera_routes import ley_caldera_bp
+from routes.liquidaciones_routes import liquidaciones_bp
+from routes.juntas_routes import juntas_bp
+from routes.instituciones_routes import instituciones_bp
+from routes.hogares_routes import hogares_bp
+
+# Registrar las rutas
+app.register_blueprint(distribucion_bp)
+app.register_blueprint(planes_bp)
+app.register_blueprint(parametros_bp)
+app.register_blueprint(ley_caldera_bp)
+app.register_blueprint(liquidaciones_bp)
+app.register_blueprint(juntas_bp)
+app.register_blueprint(instituciones_bp)
+app.register_blueprint(hogares_bp)
+
 
 # ---------------------------------------------------------
 # CREATION OF THE APPLICATION
