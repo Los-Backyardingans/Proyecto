@@ -7,7 +7,7 @@ Document.....: app.py
 Professor....: Jorge Ruiz (york)
 Student......: Jimena Cubero Serrano
 ================================================================================================"""
-import app
+
 from flask import Flask, jsonify
 from flask_cors import CORS
 
@@ -21,16 +21,6 @@ from routes.juntas_routes import juntas_bp
 from routes.instituciones_routes import instituciones_bp
 from routes.hogares_routes import hogares_bp
 
-# Registrar las rutas
-app.register_blueprint(distribucion_bp)
-app.register_blueprint(planes_bp)
-app.register_blueprint(parametros_bp)
-app.register_blueprint(ley_caldera_bp)
-app.register_blueprint(liquidaciones_bp)
-app.register_blueprint(juntas_bp)
-app.register_blueprint(instituciones_bp)
-app.register_blueprint(hogares_bp)
-
 
 # ---------------------------------------------------------
 # CREATION OF THE APPLICATION
@@ -41,8 +31,15 @@ app = Flask(__name__)
 # Permite la comunicación desde otros orígenes.
 CORS(app)
 
-# Registrar las rutas de distribución
+# Registrar las rutas
 app.register_blueprint(distribucion_bp)
+app.register_blueprint(planes_bp)
+app.register_blueprint(parametros_bp)
+app.register_blueprint(ley_caldera_bp)
+app.register_blueprint(liquidaciones_bp)
+app.register_blueprint(juntas_bp)
+app.register_blueprint(instituciones_bp)
+app.register_blueprint(hogares_bp)
 
 
 # ---------------------------------------------------------
