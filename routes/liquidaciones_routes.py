@@ -1,8 +1,8 @@
+
 from flask import Blueprint, request, jsonify
-from services. liquidaciones_service import leer_liquidacion, calcular_resumen
+from services.liquidaciones_service import leer_liquidacion, calcular_resumen
 from database import crud
 
-Liquidaciones_bp = Blueprint('Liquidaciones',__name__)
 
 liquidaciones_bp = Blueprint('liquidaciones', __name__)
 
@@ -65,14 +65,13 @@ def guardar_liquidacion():
     tipo = request.form.get('tipo', '').strip().lower()
     beneficiario = request.form.get('beneficiario', '').strip()
     fecha_entrega = request.form.get('fecha_entrega', '').strip()
-    monto_aplicado = request.form.get('monto_aplicado', '').strip()
 
     if tipo not in ['junta', 'institucion', 'hogar']:
         return jsonify({
             'error': 'Tipo de beneficiario no válido.'
         }), 400
 
-    if not beneficiario or not fecha_entrega or not monto_aplicado:
+    if not beneficiario or not fecha_entrega:
         return jsonify({
             'error': 'Faltan datos para guardar la liquidación.'
         }), 400
@@ -86,7 +85,16 @@ def guardar_liquidacion():
             }), 404
 
         datos = leer_liquidacion(archivo)
-        monto_aplicado = float(monto_aplicado)
+
+        anio_presupuesto = int(datos['anio'])
+        anio_liquidacion = anio_presupuesto - 1
+
+        if anio_liquidacion <= 0:
+            return jsonify({
+                'error': 'El año de liquidación no es válido.'
+            }), 400
+
+        monto_aplicado = float(datos['total_asignado'])
 
         if monto_aplicado < 0:
             return jsonify({
@@ -94,7 +102,7 @@ def guardar_liquidacion():
             }), 400
 
         distribuciones = crud.lista_distribucion(
-            datos['anio'],
+            anio_liquidacion,
             tipo,
             'aprobado'
         )
@@ -120,7 +128,7 @@ def guardar_liquidacion():
         monto_sin_usar = monto_otorgado - monto_aplicado
 
         resultado = crud.guarda_liquidacion(
-            datos['anio'],
+            anio_liquidacion,
             tipo,
             beneficiario,
             fecha_entrega,
@@ -135,7 +143,7 @@ def guardar_liquidacion():
 
         return jsonify({
             'mensaje': 'Liquidación guardada correctamente.',
-            'anio': datos['anio'],
+            'anio': anio_liquidacion,
             'institucion': datos['institucion'],
             'monto_otorgado': monto_otorgado,
             'monto_aplicado': monto_aplicado,
