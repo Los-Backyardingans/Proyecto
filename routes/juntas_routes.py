@@ -16,11 +16,7 @@ from routes import (respuesta_error,a_json,campos_no_permitidos,validar_document
 # CREACIÓN DEL BLUEPRINT
 # ==============================================================================================
 
-juntas_bp = Blueprint(
-    "juntas",
-    __name__,
-    url_prefix="/api/beneficiarios/junta"
-)
+juntas_bp = Blueprint("juntas",__name__,url_prefix="/api/beneficiarios/junta")
 
 
 TIPO = "junta"
