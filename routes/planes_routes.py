@@ -167,6 +167,108 @@ def carga_plan():
         }
     }), 201
 
+# ==============================================
+# POST: CARGAR TODOS LOS PLANES DE UNA CARPETA
+# ==============================================
+# Carpeta del proyecto donde se dejan los Excel de los planes
+CARPETA_PLANES = "Excel"
+
+# Carga un solo Excel de la carpeta, devuelve un texto con el resultado
+def carga_plan_carpeta(ruta, tipo, id_benef=""):
+
+    # La fecha de entrega es la fecha en que se guardó el archivo en la carpeta
+    fecha_entrega = date.fromtimestamp(os.path.getmtime(ruta))
+
+    plan = lectura_plan(ruta)
+    validaciones.valida_plan(plan)
+
+    datos_benef = None
+    if id_benef != "":
+        # Juntas y hogares no tienen código: se indica su _id (cédula jurídica) en la URL
+        datos_benef = crud.lee_beneficiario(tipo, id_benef)
+        validaciones.valida_beneficiario_existe(datos_benef)
+        if datos_benef.get("codigo") and datos_benef["codigo"] != plan["codigo"]:
+            raise ValueError("El código del Excel ({0}) no coincide con el del beneficiario ({1}).".format(
+                plan["codigo"], datos_benef["codigo"]))
+    else:
+        # Se busca el beneficiario cuyo campo "codigo" sea el que trae el Excel (Ins-001)
+        for registro in crud.lista_beneficiarios(tipo):
+            if registro.get("codigo") == plan["codigo"]:
+                datos_benef = registro
+        validaciones.valida_beneficiario_existe(datos_benef)
+
+    # El _id del beneficiario (cédula jurídica) es el que se usa para guardar el plan
+    beneficiario = datos_benef["_id"]
+    validaciones.valida_duplicado(crud.lee_plan(plan["anio"], tipo, beneficiario))
+
+    # Los planes tardíos también se guardan, la distribución los rechaza con el motivo
+    inicio = crud.lee_parametro(PARAM_PLAN_INICIO)
+    limite = crud.lee_parametro(PARAM_PLAN_LIMITE)
+    motivo = ""
+    if inicio and limite:
+        motivo = validaciones.motivo_rechazo(fecha_entrega, inicio, limite)
+
+    guardado = crud.guarda_plan(
+        plan["anio"], tipo, beneficiario, fecha_entrega,
+        plan["total_excel"], plan["detalle"]
+    )
+    if not guardado:
+        raise ValueError("No fue posible guardar el plan en la base de datos.")
+
+    if motivo != "":
+        return "Cargado fuera de plazo: " + motivo
+    return "Cargado correctamente"
+
+
+@planes_bp.route("/carpeta", methods=["POST"])
+def carga_planes_carpeta():
+
+    tipo = request.args.get("tipo", "institucion").strip()
+    id_benef = request.args.get("beneficiario", "").strip()
+    archivo_pedido = request.args.get("archivo", "").strip()
+
+    if tipo not in TIPOS:
+        return respuesta_error("Tipo de beneficiario inválido: {0}.".format(tipo), 400)
+
+    # Con un beneficiario (junta u hogar) se carga un solo archivo de la carpeta
+    if id_benef != "" and archivo_pedido == "":
+        return respuesta_error("Con beneficiario también se debe indicar el archivo (?archivo=nombre.xlsx).", 400)
+
+    carpeta = os.getcwd() + "/" + CARPETA_PLANES
+    if not os.path.isdir(carpeta):
+        return respuesta_error("No existe la carpeta {0} en el proyecto.".format(CARPETA_PLANES), 404)
+
+    resultados = []
+    for nombre in sorted(os.listdir(carpeta)):
+        # Solo se leen los Excel de planes de inversión (el nombre empieza con "Plan")
+        # y se ignoran los temporales que crea Excel (empiezan con ~$)
+        if not nombre.lower().endswith(".xlsx") or nombre.startswith("~$"):
+            continue
+        if not nombre.lower().startswith("plan"):
+            continue
+        if archivo_pedido != "" and nombre != archivo_pedido:
+            continue
+
+        try:
+            texto = carga_plan_carpeta(carpeta + "/" + nombre, tipo, id_benef)
+            correcto = True
+        except ValueError as excp:
+            texto = str(excp)
+            correcto = False
+        except Exception as excp:
+            print(excp)
+            texto = "Error interno al leer el archivo."
+            correcto = False
+
+        resultados.append({"archivo": nombre, "correcto": correcto, "resultado": texto})
+
+    return jsonify({
+        "estado": "correcto",
+        "total": len(resultados),
+        "cargados": len([r for r in resultados if r["correcto"]]),
+        "datos": resultados
+    }), 200
+
 # ===============================
 # GET: LISTAR PLANES DE UN AÑO
 # ===============================
