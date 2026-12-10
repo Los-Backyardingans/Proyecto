@@ -19,11 +19,9 @@ from services import reportes
 
 # CREACIÓN DEL BLUEPRINT
 distribucion_bp = Blueprint(
-    "distribucion",
-    _name_,
+    "distribucion",__name__,
     url_prefix="/api/distribucion"
 )
-
 # VALIDACIÓN DEL AÑO
 def validar_anio_ruta(anio):
     """Verifica que el año recibido en la URL sea válido."""
