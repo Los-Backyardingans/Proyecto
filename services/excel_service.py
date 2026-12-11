@@ -46,8 +46,9 @@ def abre_hoja(ruta):
     if not os.path.isfile(ruta):
         raise ValueError('El archivo no existe: {0}'.format(ruta))
 
-    if os.path.splitext(ruta)[1].lower() != '.xlsx':
-        raise ValueError('El archivo debe ser un Excel con extensión .xlsx')
+
+    if os.path.splitext(ruta)[1].lower() not in ('.xlsx', '.csv'):
+         raise ValueError('El archivo debe ser un Excel con extensión .xlsx')
 
     try:
         # Se lee toodo el archivo a memoria para que no quede abierto

@@ -242,7 +242,7 @@ def carga_planes_carpeta():
     for nombre in sorted(os.listdir(carpeta)):
         # Solo se leen los Excel de planes de inversión (el nombre empieza con "Plan")
         # y se ignoran los temporales que crea Excel (empiezan con ~$)
-        if not nombre.lower().endswith(".xlsx") or nombre.startswith("~$"):
+        if not nombre.lower().endswith((".xlsx", ".csv")) or nombre.startswith("~$"):
             continue
         if not nombre.lower().startswith("plan"):
             continue
