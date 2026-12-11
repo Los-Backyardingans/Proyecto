@@ -7,15 +7,16 @@ Document.....: excel_service.py
 Professor....: Jorge Ruiz (york)
 Student......: Ivannia Arrieta Porras
 ================================================================================================"""
-# Este archivo es un servicio de solo lectura encargado exclusivamente de extraer los datos del Excel
-# "Solicitud de Fondos para proyectos de Inversión" (Ley Caldera 8461, Municipalidad de Puntarenas) y
-# devolverlos en un diccionario mediante lectura_plan().
+# Este archivo es un servicio de solo lectura encargado exclusivamente de extraer los datos del
+# "Solicitud de Fondos para proyectos de Inversión" (Ley Caldera 8461, Municipalidad de Puntarenas)
+# y devolverlos en un diccionario mediante lectura_plan().
+# Lee archivos .csv y archivos de Excel .xlsx
 
-
+#librerias
 import os
 import xlrd
 
-# Se define las posiciones en la plantilla. xlrd comienza a contar
+# Se define las posiciones en la plantilla. Se comienza a contar
 # las filas y columnas desde cero
 FIL_TITULO = 1
 FIL_CODIGO = 4
@@ -37,55 +38,141 @@ COL_SUBTOTAL = 10
 
 ROTULO_TOTAL = 'Total Inversión'
 
+# Extensiones permitidas
+EXTENSIONES = ['.csv', '.xlsx']
+
+# Codificaciones con las que Excel guarda los .csv, Se usa en lee_csv() para que las tildes y la ñ se lean bien.
+# utf-8-sig = "CSV UTF-8", cp1252 = "CSV (delimitado por comas)", cp850 = "CSV (MS-DOS)"
+CODIFICACIONES = ['utf-8-sig', 'cp1252', 'cp850']
+
 #==========================================================
-#Funciones genericas para abrir el excel y leer las celdas
+#Funciones genericas para abrir el archivo y leer las celdas
 #==========================================================
 
-#Abre el archivo de Excel y devuelve la primera hoja. Lanza un ValueError si no es posible leerlo.
+# Lee un archivo .csv y devuelve sus filas como una lista de listas.
+# Cada línea se separa por punto y coma
+def lee_csv(ruta):
+    lineas = []
+
+    # Se prueba cada codificación hasta que las tildes se lean bien
+    # (todas las plantillas tienen la palabra "Código")
+    for codificacion in CODIFICACIONES:
+        try:
+            archivo = open(ruta, mode='r', encoding=codificacion)
+            lineas = archivo.readlines()
+            archivo.close()
+        except UnicodeDecodeError:  #con esta tabla da error, se prueba la siguiente
+            continue
+
+        if 'ó' in ''.join(lineas):
+            break                   # las tildes salieron bien, se queda con esta
+
+    filas = []
+    for linea in lineas:
+        celdas = linea.rstrip('\r\n').split(';')
+        fila = []
+        for celda in celdas:
+            fila.append(celda.strip())
+        filas.append(fila)
+
+    return filas
+
+
+# Lee la primera hoja de un Excel con xlrd (como en class_03_06.py) y devuelve
+# sus filas como una lista de listas, igual que lee_csv.
+def lee_excel(ruta):
+    # Se lee toodo el archivo a memoria para que no quede abierto
+    archivo = open(ruta, 'rb')
+    contenido = archivo.read()
+    archivo.close()
+
+    libro = xlrd.open_workbook(file_contents=contenido)
+    hoja = libro.sheet_by_index(0)
+
+    filas = []
+    for fil in range(hoja.nrows):
+        fila = []
+        for col in range(hoja.ncols):
+            fila.append(hoja.cell(fil, col).value)
+        filas.append(fila)
+
+    return filas
+
+
+# Abre el archivo y devuelve sus filas. Lanza un ValueError si no es posible leerlo.
 def abre_hoja(ruta):
     if not os.path.isfile(ruta):
         raise ValueError('El archivo no existe: {0}'.format(ruta))
 
-
-    if os.path.splitext(ruta)[1].lower() not in ('.xlsx', '.csv'):
-         raise ValueError('El archivo debe ser un Excel con extensión .xlsx')
+    if os.path.splitext(ruta)[1].lower() not in EXTENSIONES:
+        raise ValueError('El archivo debe tener extensión .csv o .xlsx')
 
     try:
-        # Se lee toodo el archivo a memoria para que no quede abierto
-        with open(ruta, 'rb') as archivo:
-            contenido = archivo.read()
-        libro = xlrd.open_workbook(file_contents=contenido)
-        return libro.sheet_by_index(0)
+        # Un archivo de Excel (.xlsx) es un zip y siempre empieza con las letras PK.
+        # Así se lee bien aunque un Excel se haya guardado con extensión .csv
+        archivo = open(ruta, 'rb')
+        inicio = archivo.read(2)
+        archivo.close()
+
+        if inicio == b'PK':
+            return lee_excel(ruta)
+        return lee_csv(ruta)
     except Exception as excp:
-        raise ValueError('No se pudo abrir el archivo Excel: {0}'.format(excp))
+        raise ValueError('No se pudo abrir el archivo: {0}'.format(excp))
+
 
 #Devuelve el valor de la celda como texto, sin espacios al principio ni al final.
 def texto(hoja, fil, col):
     try:
-        valor = hoja.cell(fil, col).value
+        valor = hoja[fil][col]
     except IndexError:
         return ''
-
 
     if isinstance(valor, float) and valor == int(valor):
         valor = int(valor)
 
     return str(valor).strip()
 
+
+#Convierte un texto como "1 678 500,00" o "7299000" en número.
+# En los .csv de Excel en español la coma es el decimal y el espacio separa los miles.
+def a_numero(valor):
+    valor = valor.replace(' ', '').replace('\xa0', '').replace('₡', '')
+    if ',' in valor:
+        valor = valor.replace('.', '').replace(',', '.')
+    return float(valor)
+
+
 #Devuelve el valor de la celda como número de punto flotante,
 # o None si la celda está vacía o no es un número.
 def numero(hoja, fil, col):
     try:
-        valor = hoja.cell(fil, col).value
+        valor = hoja[fil][col]
     except IndexError:
         return None
 
+    # Excel ya lo trae como número
     if isinstance(valor, (int, float)) and not isinstance(valor, bool):
         return float(valor)
+
+    # El .csv lo trae como texto
+    if isinstance(valor, str) and valor.strip() != '':
+        try:
+            return a_numero(valor)
+        except ValueError:
+            return None
     return None
 
-#Funcion para agregar el calculo del año del presupuesto
+#Funcion para agregar el calculo del año del presupuesto.
+# Acepta "2026 - 2027" (devuelve 2027) o solo el año del presupuesto "2027"
 def anho_del_periodo(periodo):
+    # Algunos archivos traen guion largo (–) en lugar de guion normal
+    periodo = str(periodo).replace('–', '-').strip()
+
+    # Si solo viene un año, ese es el año del presupuesto
+    if periodo.isdigit():
+        return int(periodo)
+
     try:
         inicio, fin = periodo.split('-')
         inicio = int(inicio.strip())
@@ -102,7 +189,7 @@ def anho_del_periodo(periodo):
 def lectura_plan(ruta):
     hoja = abre_hoja(ruta)
 
-    if hoja.nrows < FIL_DETALLE + 1:
+    if len(hoja) < FIL_DETALLE + 1:
         raise ValueError('El archivo no tiene la estructura de un plan de inversión')
 
     plan = {
@@ -124,7 +211,7 @@ def lectura_plan(ruta):
         plan['anio'] = None
 
     fil = FIL_DETALLE
-    while fil < hoja.nrows:
+    while fil < len(hoja):
         if texto(hoja, fil, COL_CANTIDAD) == ROTULO_TOTAL:
             plan['total_excel'] = numero(hoja, fil, COL_SUBTOTAL)
             break
@@ -149,12 +236,14 @@ def lectura_plan(ruta):
 
     return plan
 
-#Para poder probar el lector con todos los archivos de Excel de la carpeta pruebas
+#Para poder probar el lector con los planes de inversión de la carpeta Excel del proyecto
 if __name__ == '__main__':
-    carpeta = '../pruebas'
+    carpeta = os.path.dirname(os.path.abspath(__file__)) + '/../Excel'
     for archivo in sorted(os.listdir(carpeta)):
-        # Skip the temporal files that Excel creates when a file is open (start with ~$)
-        if archivo.lower().endswith('.xlsx') and not archivo.startswith('~$'):
+        nombre, extension = os.path.splitext(archivo)
+
+        # Solo los planes (el nombre empieza con "Plan") y se ignoran los temporales de Excel (~$)
+        if extension.lower() in EXTENSIONES and nombre.lower().startswith('plan'):
             print('=' * 60)
             print('Archivo......: {0}'.format(archivo))
             try:

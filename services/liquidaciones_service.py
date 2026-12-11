@@ -1,4 +1,3 @@
-
 """
 ================================================================================================
 Institute....: Universidad Técnica Nacional
@@ -11,122 +10,131 @@ Student......: John Abarca Barquero
 ================================================================================================
 """
 
-from openpyxl import load_workbook
+import os
+
+# Se usan las mismas funciones que leen los planes de inversión (.csv o .xlsx)
+from services.excel_service import abre_hoja, texto, numero, anho_del_periodo
+
+TITULO_LIQUIDACION = 'Informe de liquidación de fondos municipales otorgados'
+
+# Posiciones en la plantilla, se cuenta desde cero (fila 1 del Excel = 0)
+FIL_TITULO = 1
+FIL_CODIGO = 4
+FIL_INSTITUCION = 5
+FIL_ENCARGADA = 6
+FIL_PERIODO = 7
+FIL_MONTO = 8
+FIL_DETALLE = 16
+
+COL_ROTULO = 0
+COL_DATO = 1
+COL_PROVEEDOR = 6
+COL_FACTURA = 7
+COL_REQUERIDO = 8
+COL_ASIGNADO = 9
+COL_FALTANTE = 10
 
 
-# Convierte un valor a número decimal. Si está vacío o no es válido, devuelve None.
-def numero(valor):
-    if valor is None or valor == '':
-        return None
-
+# Borra el archivo temporal
+def borra_archivo(ruta):
     try:
-        return float(valor)
-    except (ValueError, TypeError):
-        return None
+        if os.path.isfile(ruta):
+            os.remove(ruta)
+    except PermissionError as excp:
+        print(excp)
 
 
-# Lee el archivo Excel y extrae la información de la liquidación.
+# Recibe el archivo enviado a la ruta (.csv o .xlsx), lo guarda en la carpeta temp,
+# lo lee igual que los planes de inversión y borra el archivo temporal.
 def leer_liquidacion(archivo):
-
-    # Regresa el archivo al inicio para poder leerlo correctamente.
-    if hasattr(archivo, 'seek'):
-        archivo.seek(0)
-
-    # Abre el Excel y selecciona la hoja activa.
-    libro = load_workbook(archivo, data_only=True)
-    hoja = libro.active
+    os.makedirs('temp', exist_ok=True)
+    ruta = os.getcwd() + '/temp/liquidacion_' + os.path.basename(archivo.filename)
+    archivo.save(ruta)
 
     try:
-        # Comprueba que el documento corresponda a una liquidación.
-        titulo = str(hoja['A2'].value or '').strip()
+        hoja = abre_hoja(ruta)
+    finally:
+        borra_archivo(ruta)
 
-        if titulo != 'Informe de liquidación de fondos municipales otorgados':
-            raise ValueError('El archivo no corresponde a una liquidación.')
+    # Comprueba que el documento corresponda a una liquidación.
+    if texto(hoja, FIL_TITULO, COL_ROTULO) != TITULO_LIQUIDACION:
+        raise ValueError('El archivo no corresponde a una liquidación.')
 
-        # Extrae los datos generales de identificación.
-        codigo = str(hoja['B5'].value or '').strip()
-        institucion = str(hoja['B6'].value or '').strip()
-        encargada = str(hoja['B7'].value or '').strip()
-        periodo = str(hoja['B8'].value or '').strip()
+    # Extrae los datos generales de identificación.
+    codigo = texto(hoja, FIL_CODIGO, COL_DATO)
+    institucion = texto(hoja, FIL_INSTITUCION, COL_DATO)
+    encargada = texto(hoja, FIL_ENCARGADA, COL_DATO)
+    periodo = texto(hoja, FIL_PERIODO, COL_DATO)
 
-        # Comprueba que los datos principales estén completos.
-        if not codigo or not institucion or not encargada:
-            raise ValueError('Faltan datos de identificación en el Excel.')
+    # Comprueba que los datos principales estén completos.
+    if not codigo or not institucion or not encargada:
+        raise ValueError('Faltan datos de identificación en el Excel.')
 
-        # Obtiene el año final del periodo indicado en el Excel.
-        try:
-            inicio, fin = periodo.split('-')
-            anio = int(fin.strip())
-        except (ValueError, AttributeError):
-            raise ValueError('El periodo del Excel no es válido.')
+    # Obtiene el año del presupuesto que se liquida (año final del periodo).
+    try:
+        anio = anho_del_periodo(periodo)
+    except ValueError:
+        raise ValueError('El periodo del Excel no es válido.')
 
-        # Crea el diccionario con la información general de la liquidación.
-        liquidacion = {
-            'codigo': codigo,
-            'institucion': institucion,
-            'encargada': encargada,
-            'periodo': periodo,
-            'anio': anio,
-            'monto_asignado': numero(hoja['B9'].value),
-            'detalle': [],
-            'total_requerido': 0.0,
-            'total_asignado': 0.0,
-            'total_faltante': 0.0
+    # Crea el diccionario con la información general de la liquidación.
+    liquidacion = {
+        'codigo': codigo,
+        'institucion': institucion,
+        'encargada': encargada,
+        'periodo': periodo,
+        'anio': anio,
+        'monto_asignado': numero(hoja, FIL_MONTO, COL_DATO),
+        'detalle': [],
+        'total_requerido': 0.0,
+        'total_asignado': 0.0,
+        'total_faltante': 0.0
+    }
+
+    # Recorre las filas para obtener los detalles de la liquidación.
+    for fila in range(FIL_DETALLE, len(hoja)):
+
+        # Detiene la lectura cuando encuentra la fila de totales.
+        es_total = False
+        for columna in range(COL_FALTANTE + 1):
+            if texto(hoja, fila, columna).lower() == 'totales':
+                es_total = True
+        if es_total:
+            break
+
+        # Obtiene el nombre del detalle y omite las filas vacías.
+        detalle = texto(hoja, fila, COL_ROTULO)
+        if detalle == '':
+            continue
+
+        # Obtiene los montos requeridos, asignados y faltantes.
+        requerido = numero(hoja, fila, COL_REQUERIDO)
+        asignado = numero(hoja, fila, COL_ASIGNADO)
+        faltante = numero(hoja, fila, COL_FALTANTE)
+
+        # Organiza los datos de cada detalle en un diccionario.
+        registro = {
+            'detalle': detalle,
+            'proveedor': texto(hoja, fila, COL_PROVEEDOR),
+            'factura': texto(hoja, fila, COL_FACTURA),
+            'requerido': requerido,
+            'asignado': asignado,
+            'faltante': faltante
         }
 
-        # Recorre las filas del Excel para obtener los detalles de la liquidación.
-        for fila in range(17, hoja.max_row + 1):
-            valores = [
-                hoja.cell(fila, columna).value
-                for columna in range(1, 12)
-            ]
+        # Agrega el registro a la lista de detalles.
+        liquidacion['detalle'].append(registro)
 
-            # Detiene la lectura cuando encuentra la fila de totales.
-            if any(
-                str(valor or '').strip().lower() == 'totales'
-                for valor in valores
-            ):
-                break
+        # Acumula los totales de los montos de cada detalle.
+        liquidacion['total_requerido'] += requerido or 0
+        liquidacion['total_asignado'] += asignado or 0
+        liquidacion['total_faltante'] += faltante or 0
 
-            # Obtiene el nombre del detalle y omite las filas vacías.
-            detalle = hoja.cell(fila, 1).value
+    # Comprueba que el archivo tenga al menos un detalle registrado.
+    if not liquidacion['detalle']:
+        raise ValueError('El Excel no contiene detalles de liquidación.')
 
-            if detalle is None or str(detalle).strip() == '':
-                continue
-
-            # Obtiene los montos requeridos, asignados y faltantes.
-            requerido = numero(hoja.cell(fila, 9).value)
-            asignado = numero(hoja.cell(fila, 10).value)
-            faltante = numero(hoja.cell(fila, 11).value)
-
-            # Organiza los datos de cada detalle en un diccionario.
-            registro = {
-                'detalle': str(detalle).strip(),
-                'proveedor': hoja.cell(fila, 7).value,
-                'factura': hoja.cell(fila, 8).value,
-                'requerido': requerido,
-                'asignado': asignado,
-                'faltante': faltante
-            }
-
-            # Agrega el registro a la lista de detalles.
-            liquidacion['detalle'].append(registro)
-
-            # Acumula los totales de los montos de cada detalle.
-            liquidacion['total_requerido'] += requerido or 0
-            liquidacion['total_asignado'] += asignado or 0
-            liquidacion['total_faltante'] += faltante or 0
-
-        # Comprueba que el Excel tenga al menos un detalle registrado.
-        if not liquidacion['detalle']:
-            raise ValueError('El Excel no contiene detalles de liquidación.')
-
-        # Devuelve el diccionario con toda la información extraída.
-        return liquidacion
-
-    # Cierra el archivo Excel al finalizar el proceso, incluso si ocurre un error.
-    finally:
-        libro.close()
+    # Devuelve el diccionario con toda la información extraída.
+    return liquidacion
 
 
 # Valida los montos y calcula el resumen económico de la liquidación.

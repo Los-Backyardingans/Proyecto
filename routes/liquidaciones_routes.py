@@ -1,4 +1,3 @@
-
 """
 ================================================================================================
 Institute....: Universidad Técnica Nacional
@@ -38,10 +37,10 @@ def cargar_liquidacion():
             'error': 'Debe seleccionar un archivo Excel.'
         }), 400
 
-    # Comprueba que el archivo tenga la extensión .xlsx.
-    if not archivo.filename.lower().endswith('.xlsx'):
+    # Comprueba que el archivo tenga la extensión .csv o .xlsx.
+    if not archivo.filename.lower().endswith(('.csv', '.xlsx')):
         return jsonify({
-            'error': 'El archivo debe tener formato .xlsx.'
+            'error': 'El archivo debe tener formato .csv o .xlsx.'
         }), 400
 
     try:
@@ -81,10 +80,10 @@ def guardar_liquidacion():
             'error': 'Debe seleccionar un archivo Excel.'
         }), 400
 
-    # Comprueba que el archivo tenga la extensión .xlsx.
-    if not archivo.filename.lower().endswith('.xlsx'):
+    # Comprueba que el archivo tenga la extensión .csv o .xlsx.
+    if not archivo.filename.lower().endswith(('.csv', '.xlsx')):
         return jsonify({
-            'error': 'El archivo debe tener formato .xlsx.'
+            'error': 'El archivo debe tener formato .csv o .xlsx.'
         }), 400
 
     # Obtiene los datos enviados mediante el formulario.
@@ -117,9 +116,9 @@ def guardar_liquidacion():
         # Lee los datos del archivo Excel.
         datos = leer_liquidacion(archivo)
 
-        # Obtiene el año del presupuesto y calcula el año de liquidación.
-        anio_presupuesto = int(datos['anio'])
-        anio_liquidacion = anio_presupuesto - 1
+        # El año que se liquida es el mismo del presupuesto del periodo del Excel
+        # ("2026 - 2027" = presupuesto 2027, el que se distribuyó con anio 2027).
+        anio_liquidacion = int(datos['anio'])
 
         # Comprueba que el año de liquidación sea válido.
         if anio_liquidacion <= 0:

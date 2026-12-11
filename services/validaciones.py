@@ -40,7 +40,7 @@ def valida_plan(plan, anio=None):
     if plan['periodo'] == '':
         errores.append('Falta el periodo')
     elif plan['anio'] is None:
-        errores.append('El periodo "{0}" no es válido, debe ser como 2022 - 2023'.format(plan['periodo']))
+        errores.append('El periodo "{0}" no es válido, debe ser como 2022 - 2023 o 2023'.format(plan['periodo']))
 
     # Se comprobar el año esperado
     if anio is not None and plan['anio'] is not None:
@@ -150,9 +150,10 @@ if __name__ == '__main__':
     import os
     from excel_service import lectura_plan
 
-    carpeta = '../pruebas'
+    # Carpeta Excel del proyecto, sin importar desde dónde se ejecute el script
+    carpeta = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'Excel')
     for nombre in os.listdir(carpeta):
-        if not nombre.lower().endswith('.xlsx') or nombre.startswith('~$'):
+        if not nombre.lower().endswith(('.csv', '.xlsx')) or nombre.startswith('~$'):
             continue
         print('==', nombre)
         try:
