@@ -1,0 +1,5 @@
+flask
+flask-cors
+Pymongo
+openpyx1
+x1rd==1.0.0
